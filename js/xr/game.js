@@ -17,6 +17,7 @@ const HITTABLE_FROM_Z = ARRIVE_Z - 1.6; // balls can be hit once they are this c
 const HIT_RADIUS = BALL_RADIUS + RACKET_RADIUS;
 const BUTTON_RADIUS = 0.16;
 const SETTLE_SECONDS = 0.6; // wait for a stable head pose before the first round
+const ARM_SECONDS = 0.8; // practice balls and end buttons react only after this delay
 
 // ---------------------------------------------------------------------------
 // Canvas helpers
@@ -213,7 +214,8 @@ function buildButton(scene, label, color) {
 
 // ---------------------------------------------------------------------------
 
-export async function startGame(settings, audio) {
+// The XR session is requested by the start page directly from the tap.
+export async function startGame(settings, audio, session) {
   const params = new URLSearchParams(location.search);
   const debugSeconds = Number(params.get('debugRound')) || 0;
   const bpm = BPM[settings.tempo];
@@ -233,6 +235,10 @@ export async function startGame(settings, audio) {
   const againButton = buildButton(scene, 'Nochmals', 0x4caf7a);
   const backButton = buildButton(scene, 'Zurück zur Auswahl', 0x6a8fd6);
 
+  const prevHead = new THREE.Vector3();
+  const head = new THREE.Vector3();
+  let havePrev = false;
+
   // --- racket on the chosen hand --------------------------------------------
   const racket = buildRacket();
   const grips = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
@@ -241,6 +247,7 @@ export async function startGame(settings, audio) {
   function attachRacket(grip) {
     racketGrip = grip;
     grip.add(racket.group);
+    havePrev = false; // no swing segment across the switch
   }
   grips.forEach((grip, i) => {
     scene.add(grip);
@@ -262,7 +269,7 @@ export async function startGame(settings, audio) {
     mesh.add(label);
     mesh.visible = false;
     scene.add(mesh);
-    return { mesh, label, value: 0, mode: 'idle', velocity: new THREE.Vector3() };
+    return { mesh, label, value: 0, mode: 'idle', velocity: new THREE.Vector3(), prev: new THREE.Vector3() };
   });
 
   function setBallValue(ball, value) {
@@ -305,7 +312,7 @@ export async function startGame(settings, audio) {
 
   // --- game state -----------------------------------------------------------------
   let phase = 'wait'; // wait | round | practice | end
-  let round, current, practice, practiceItem, practiceNextAt;
+  let round, current, practice, practiceItem, practiceNextAt, armedAt = 0;
   let shownTaskId = null;
 
   function startRound() {
@@ -359,6 +366,7 @@ export async function startGame(settings, audio) {
     practiceItem = practice.next();
     if (!practiceItem) return showEnd();
     practiceItem.decided = false;
+    armedAt = audio.ctx.currentTime + ARM_SECONDS;
     board.draw({ title: 'Übung – ohne Zeitdruck', main: practiceItem.task.text });
     audio.say(taskKeys(practiceItem.task));
     practiceItem.choices.forEach((value, i) => {
@@ -379,12 +387,10 @@ export async function startGame(settings, audio) {
     if (!wrong.length) lines.push('Alles richtig – super!');
     board.draw({ title: 'Geschafft!', main: `Punkte: ${round.score()}`, lines });
     againButton.visible = backButton.visible = true;
+    armedAt = audio.ctx.currentTime + ARM_SECONDS;
   }
 
   // --- hits --------------------------------------------------------------------------
-  const prevHead = new THREE.Vector3();
-  const head = new THREE.Vector3();
-  let havePrev = false;
 
   // Segment the racket head travelled since the last frame.
   function racketSwing() {
@@ -398,7 +404,7 @@ export async function startGame(settings, audio) {
 
   function hitIndex(swing, candidates) {
     return pickHit(swing.from, swing.to,
-      candidates.map(b => (b ? { center: b.mesh.position, radius: HIT_RADIUS } : null)));
+      candidates.map(b => (b ? { center: b.mesh.position, prevCenter: b.prev, radius: HIT_RADIUS } : null)));
   }
 
   function returnBall(b) {
@@ -468,7 +474,7 @@ export async function startGame(settings, audio) {
     balls.forEach((b, i) => {
       if (b.mode === 'waiting') b.mesh.position.y = ballY + Math.sin(now * 2 + i) * 0.03;
     });
-    if (practiceItem.decided || !swing) return;
+    if (practiceItem.decided || !swing || now < armedAt) return;
     const i = hitIndex(swing, balls.map(b => (b.mode === 'waiting' ? b : null)));
     if (i < 0) return;
     practiceItem.decided = true;
@@ -487,8 +493,8 @@ export async function startGame(settings, audio) {
     }
   }
 
-  function updateEnd(swing) {
-    if (!swing) return;
+  function updateEnd(now, swing) {
+    if (!swing || now < armedAt) return;
     const targets = [againButton, backButton].map(b => ({ center: b.position, radius: BUTTON_RADIUS + RACKET_RADIUS }));
     const i = pickHit(swing.from, swing.to, targets);
     if (i === 0) { audio.sfx('pop'); startRound(); }
@@ -505,54 +511,56 @@ export async function startGame(settings, audio) {
   }
 
   // --- session -----------------------------------------------------------------------------
-  const session = await navigator.xr.requestSession('immersive-vr', {
-    optionalFeatures: ['local-floor', 'bounded-floor'],
-  });
-  await renderer.xr.setSession(session);
-  const startedAt = audio.ctx.currentTime;
-  let lastTime = startedAt;
+  const ended = new Promise(resolve => session.addEventListener('end', resolve, { once: true }));
+  try {
+    await renderer.xr.setSession(session);
+    const startedAt = audio.ctx.currentTime;
+    let lastTime = startedAt;
 
-  function frame() {
-    const now = audio.ctx.currentTime;
-    const dt = Math.min(0.1, now - lastTime);
-    lastTime = now;
+    function frame() {
+      const now = audio.ctx.currentTime;
+      const dt = Math.min(0.1, now - lastTime);
+      lastTime = now;
 
-    // No controller for the chosen hand: use the other one.
-    if (!racketGrip && now > startedAt + 1.5) {
-      const other = handedness.findIndex(h => h !== null);
-      if (other >= 0) attachRacket(grips[other]);
+      // No controller for the chosen hand: use the other one.
+      if (!racketGrip && now > startedAt + 1.5) {
+        const other = handedness.findIndex(h => h !== null);
+        if (other >= 0) attachRacket(grips[other]);
+      }
+
+      for (const b of balls) b.prev.copy(b.mesh.position);
+      const swing = racketSwing();
+      if (phase === 'wait') {
+        if (now > startedAt + SETTLE_SECONDS) startRound();
+      } else if (phase === 'round') updateRound(now, swing);
+      else if (phase === 'practice') updatePractice(now, swing);
+      else updateEnd(now, swing);
+      updateFlyingBalls(dt);
+
+      if (ring.visible) {
+        const t = now - ringStart;
+        ring.scale.setScalar(1 + t * 8);
+        ring.material.opacity = Math.max(0, 1 - t * 2.5);
+        if (t > 0.4) ring.visible = false;
+      }
+      renderer.render(scene, camera);
     }
 
-    const swing = racketSwing();
-    if (phase === 'wait') {
-      if (now > startedAt + SETTLE_SECONDS) startRound();
-    } else if (phase === 'round') updateRound(now, swing);
-    else if (phase === 'practice') updatePractice(now, swing);
-    else updateEnd(swing);
-    updateFlyingBalls(dt);
+    board.draw({ main: '…' });
+    layout();
+    renderer.setAnimationLoop(frame);
 
-    if (ring.visible) {
-      const t = now - ringStart;
-      ring.scale.setScalar(1 + t * 8);
-      ring.material.opacity = Math.max(0, 1 - t * 2.5);
-      if (t > 0.4) ring.visible = false;
-    }
-    renderer.render(scene, camera);
+    // Debug handle for testing in the emulator.
+    window.__game = { get phase() { return phase; }, get round() { return round; }, get current() { return current; },
+      balls, racketHead: racket.head, get practiceItem() { return practiceItem; } };
+
+    await ended;
+  } finally {
+    // Also runs when starting failed, so the canvas never covers the start page.
+    renderer.setAnimationLoop(null);
+    audio.stopMusic();
+    renderer.dispose();
+    renderer.domElement.remove();
+    delete window.__game;
   }
-
-  board.draw({ main: '…' });
-  layout();
-  renderer.setAnimationLoop(frame);
-
-  // Debug handle for testing in the emulator.
-  window.__game = { get phase() { return phase; }, get round() { return round; }, get current() { return current; },
-    balls, racketHead: racket.head, get practiceItem() { return practiceItem; } };
-
-  await new Promise(resolve => session.addEventListener('end', resolve, { once: true }));
-  renderer.setAnimationLoop(null);
-  audio.stopMusic();
-  audio.ctx.close();
-  renderer.dispose();
-  renderer.domElement.remove();
-  delete window.__game;
 }

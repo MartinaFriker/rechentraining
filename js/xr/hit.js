@@ -22,13 +22,29 @@ export function segmentSphereHit(p0, p1, center, radius) {
   return distanceSq(p0, p1, center, closestT(p0, p1, center)) <= radius * radius;
 }
 
-// Index of the ball touched first along the swing (nearest to prevHead), or -1.
-export function pickHit(prevHead, head, balls) {
+// Index of the target the racket head enters first during this frame, or -1.
+// Motion is taken relative to the target (a ball flying into a still racket
+// counts), and only entering counts: a racket that already rests inside a
+// target, for example when the target appears, does not trigger it.
+// Targets: { center, prevCenter?, radius } or null.
+export function pickHit(prevHead, head, targets) {
   let best = -1, bestT = Infinity;
-  balls.forEach((b, i) => {
-    if (!b) return;
-    const t = closestT(prevHead, head, b.center);
-    if (distanceSq(prevHead, head, b.center, t) <= b.radius * b.radius && t < bestT) {
+  targets.forEach((target, i) => {
+    if (!target) return;
+    const from = sub(prevHead, target.prevCenter || target.center);
+    const to = sub(head, target.center);
+    const r2 = target.radius * target.radius;
+    if (dot(from, from) <= r2) return; // was already inside
+    // Solve |from + t (to - from)| = r for the first t in 0..1.
+    const d = sub(to, from);
+    const a = dot(d, d);
+    if (a === 0) return;
+    const b = 2 * dot(from, d);
+    const c = dot(from, from) - r2;
+    const disc = b * b - 4 * a * c;
+    if (disc < 0) return;
+    const t = (-b - Math.sqrt(disc)) / (2 * a);
+    if (t >= 0 && t <= 1 && t < bestT) {
       best = i;
       bestT = t;
     }

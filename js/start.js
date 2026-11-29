@@ -1,6 +1,6 @@
 // Start page: presets, custom settings form, shareable link, play button.
 import { PRESETS, parseSettings, serializeSettings, carryPlaces } from './settings.js';
-import { createAudio } from './audio.js';
+import { createAudio, fetchVoice } from './audio.js';
 import { formatNumber } from './tasks.js';
 
 const form = document.getElementById('form');
@@ -111,44 +111,69 @@ document.getElementById('copy').addEventListener('click', async () => {
 
 // --- play ---------------------------------------------------------------------------
 const emulation = emulate ? import('./xr/emulate.js').then(m => m.installEmulator()) : Promise.resolve();
+const XR_OPTIONS = { optionalFeatures: ['local-floor', 'bounded-floor'] };
 
 function showMessage(text) {
   message.textContent = text;
   message.hidden = !text;
 }
 
-async function vrSupported() {
-  await emulation;
-  try {
-    return !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr');
-  } catch {
-    return false;
-  }
+// Checked once on load, so the click can request the VR session right away:
+// the browser only allows that within a few seconds of the tap.
+let xrOk = null;
+emulation
+  .then(() => (navigator.xr ? navigator.xr.isSessionSupported('immersive-vr') : false))
+  .catch(() => false)
+  .then(ok => { xrOk = !!ok; });
+
+// Load the game code, the 3D library and the voice in the background.
+const gameModule = import('./xr/game.js');
+gameModule.catch(() => {});
+const voiceData = fetchVoice();
+
+let busy = false;
+function resetButton() {
+  busy = false;
+  playButton.disabled = false;
+  playButton.textContent = 'Spielen';
 }
 
 playButton.addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
+  playButton.disabled = true;
   showMessage('');
-  // The audio context must be created inside the click.
-  const audio = createAudio();
-  if (!(await vrSupported())) {
+  if (xrOk !== true) {
     const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-    showMessage('Diese Seite muss in der VR-Brille geöffnet werden.' +
-      (local ? ' Zum Testen am Computer: ?emulate=1 an die Adresse anhängen.' : ''));
-    audio.ctx.close();
+    showMessage(xrOk === null ? 'Einen Moment, bitte nochmals tippen.'
+      : 'Diese Seite muss in der VR-Brille geöffnet werden.' +
+        (local ? ' Zum Testen am Computer: ?emulate=1 an die Adresse anhängen.' : ''));
+    resetButton();
     return;
   }
-  playButton.disabled = true;
-  playButton.textContent = 'Lädt …';
+  // Audio and VR session must both be started directly from the tap.
+  const audio = createAudio();
+  let session;
   try {
-    await audio.loadVoice();
-    const { startGame } = await import('./xr/game.js');
-    await startGame(settings, audio);
+    session = await navigator.xr.requestSession('immersive-vr', XR_OPTIONS);
   } catch (e) {
     console.error(e);
+    audio.ctx.close();
+    showMessage('VR konnte nicht gestartet werden. Bitte nochmals auf «Spielen» tippen.');
+    resetButton();
+    return;
+  }
+  playButton.textContent = 'Läuft …';
+  try {
+    const [{ startGame }] = await Promise.all([gameModule, audio.loadVoice(await voiceData)]);
+    await startGame(settings, audio, session);
+  } catch (e) {
+    console.error(e);
+    session.end().catch(() => {});
     showMessage('Das Spiel konnte nicht gestartet werden: ' + e.message);
   } finally {
-    playButton.disabled = false;
-    playButton.textContent = 'Spielen';
+    if (audio.ctx.state !== 'closed') audio.ctx.close();
+    resetButton();
   }
 });
 

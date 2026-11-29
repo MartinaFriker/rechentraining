@@ -95,3 +95,37 @@ test('answer is not guessable as the middle value', () => {
     assert.ok(low / n >= 0.15 && high / n >= 0.15, id + ' low ' + low / n + ' high ' + high / n);
   }
 });
+
+test('rank of the correct answer is spread per operation (review C1)', () => {
+  const cases = [...PRESETS.map(p => [p.id, p.settings]),
+    ['range5', { ...PRESETS[0].settings, ops: ['add', 'sub'], range: 5 }]];
+  for (const [id, s] of cases) {
+    const rng = mulberry32(21);
+    const ranks = {};
+    for (let i = 0; i < 3000; i++) {
+      const t = generateTask(s, rng, i);
+      const [x, y] = distractors(t, s.range, rng);
+      const rank = [x, y].filter(d => d < t.answer).length; // 0 = smallest, 2 = largest
+      (ranks[t.op] ??= [0, 0, 0])[rank]++;
+    }
+    for (const [op, r] of Object.entries(ranks)) {
+      const n = r[0] + r[1] + r[2];
+      for (let k = 0; k < 3; k++) {
+        // Range 0-5 minus has many answers 0 and 1, which cannot be the largest value.
+        const min = id === 'range5' && op === 'sub' ? 0.12 : 0.2;
+        assert.ok(r[k] / n >= min, `${id} ${op} rank ${k}: ${(r[k] / n).toFixed(2)}`);
+      }
+    }
+  }
+});
+
+test('small range prefers close values over out-of-range ones (review C1)', () => {
+  const s = { ...PRESETS[0].settings, ops: ['add', 'sub'], range: 5 };
+  const rng = mulberry32(5);
+  let out = 0, total = 0;
+  for (let i = 0; i < 2000; i++) {
+    const t = generateTask(s, rng, i);
+    for (const d of distractors(t, 5, rng)) { total++; if (d > 5) out++; }
+  }
+  assert.ok(out / total <= 0.05, String(out / total));
+});

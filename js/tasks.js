@@ -99,7 +99,10 @@ export function generateTask(settings, rng, id) {
   const wantNone = ticked.length === 0 || (settings.mixNoCarry && rng() < 1 / 3);
   for (let i = 0; i < MAX_TRIES; i++) {
     const [a, b] = sampleAddSub(op, settings.range, rng);
-    if (fitsCarry(crossings(a, b, op), ticked, wantNone)) return makeTask(id, op, a, b, settings);
+    // Crossings into places the range does not offer (e.g. 5 + 5 at range 10) are allowed.
+    const offered = carryPlaces(settings.range);
+    const c = new Set([...crossings(a, b, op)].filter(p => offered.includes(p)));
+    if (fitsCarry(c, ticked, wantNone)) return makeTask(id, op, a, b, settings);
   }
   // Constraint too strict for this range: accept any valid task.
   const [a, b] = sampleAddSub(op, settings.range, rng);

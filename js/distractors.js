@@ -1,9 +1,11 @@
 // Plausible wrong answers: typical mistakes, so children cannot just guess.
+// The position of the correct value among the three (smallest, middle,
+// largest) is chosen at random first, so it gives nothing away.
 // Pure module without DOM.
 
 function digitwise(a, b, fn) {
   let result = 0;
-  for (let i = 0, f = 1; f <= Math.max(a, b); i++, f *= 10) {
+  for (let f = 1; f <= Math.max(a, b); f *= 10) {
     const da = Math.floor(a / f) % 10;
     const db = Math.floor(b / f) % 10;
     result += fn(da, db) * f;
@@ -20,50 +22,51 @@ function shuffle(list, rng) {
   return a;
 }
 
-// Candidate errors per operation: [preferred, secondary].
+// Candidate errors per operation: [typical mistakes, other close values].
 function candidates(task, range) {
   const { op, a, b, answer: r } = task;
+  const near = [r - 1, r + 1, r - 2, r + 2, r - 3, r + 3];
   switch (op) {
     case 'add':
       return [[digitwise(a, b, (x, y) => (x + y) % 10), r - 10, r + 10],
-        [r - 1, r + 1, ...(range >= 1000 ? [r - 100, r + 100] : [])]];
+        [...near, r - 20, r + 20, ...(range >= 1000 ? [r - 100, r + 100] : [])]];
     case 'sub':
-      return [[digitwise(a, b, (x, y) => Math.abs(x - y)), r - 10, r + 10], [r - 1, r + 1]];
+      return [[digitwise(a, b, (x, y) => Math.abs(x - y)), r - 10, r + 10],
+        [...near, r - 20, r + 20, ...(range >= 1000 ? [r - 100, r + 100] : [])]];
     case 'mul':
-      return [[a * (b - 1), a * (b + 1), (a - 1) * b, (a + 1) * b], [r - 10, r + 10]];
+      return [[a * (b - 1), a * (b + 1), (a - 1) * b, (a + 1) * b], [r - 10, r + 10, ...near]];
     default:
-      return [[r - 1, r + 1], [r - 2, r + 2]];
+      return [[r - 1, r + 1], [r - 2, r + 2, r - 3, r + 3]];
   }
 }
 
 export function distractors(task, range, rng) {
+  const r = task.answer;
   const limitRange = task.op === 'add' || task.op === 'sub';
-  const ok = d => Number.isInteger(d) && d >= 0 && d !== task.answer;
+  const valid = d => Number.isInteger(d) && d >= 0 && d !== r;
   const inRange = d => !limitRange || d <= range;
+  const [typical, other] = candidates(task, range);
 
-  const [preferred, secondary] = candidates(task, range);
-  const ordered = [
-    ...shuffle(preferred.filter(d => ok(d) && inRange(d)), rng),
-    ...shuffle(secondary.filter(d => ok(d) && inRange(d)), rng),
-    ...shuffle([...preferred, ...secondary].filter(d => ok(d) && !inRange(d)), rng),
-  ];
-  const picked = [];
-  if (ordered.length) {
-    const first = ordered[0];
-    const rest = ordered.filter(d => d !== first);
-    // Two times out of three, take the second wrong answer from the same side
-    // as the first, so the correct answer is not always the middle value.
-    const side = d => Math.sign(d - task.answer);
-    const sameSide = rest.find(d => side(d) === side(first) && inRange(d));
-    const second = rng() < 2 / 3 && sameSide !== undefined ? sameSide : rest[0];
-    picked.push(first);
-    if (second !== undefined) picked.push(second);
-    if (picked.length === 2) return picked;
+  // Per side: typical mistakes first, then close values, then out-of-range ones.
+  function side(test) {
+    const pick = (list, extra) => shuffle([...new Set(list.filter(d => valid(d) && test(d) && extra(d)))], rng);
+    const ordered = [...pick(typical, inRange), ...pick(other, inRange),
+      ...pick([...typical, ...other], d => !inRange(d))];
+    return [...new Set(ordered)];
   }
-  for (let d = task.answer + 1; picked.length < 2; d++) {
-    if (!picked.includes(d)) picked.push(d);
-  }
-  return picked;
+  const below = side(d => d < r);
+  const above = side(d => d > r);
+  // Fill-ins so there are always enough values (above is never empty).
+  for (let d = r + 1; above.length < 2; d++) if (!above.includes(d)) above.push(d);
+
+  // Rank of the correct value: 0 = smallest, 1 = middle, 2 = largest.
+  const possible = [0, 1, 2].filter(k => below.length >= k && above.length >= 2 - k);
+  const wanted = Math.floor(rng() * 3);
+  // Prefer the wanted rank when it does not need out-of-range values.
+  const clean = possible.filter(k => below.slice(0, k).every(inRange) && above.slice(0, 2 - k).every(inRange));
+  const pool = clean.length ? clean : possible;
+  const rank = pool.includes(wanted) ? wanted : pool[Math.floor(rng() * pool.length)];
+  return [...below.slice(0, rank), ...above.slice(0, 2 - rank)];
 }
 
 // Three choices with the correct answer at a random lane.

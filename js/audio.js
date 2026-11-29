@@ -9,6 +9,20 @@ const SILENCE = 0.01; // amplitude below which voice audio counts as silence
 // Bass line in semitones above A1, one note per beat, four bars.
 const BASS = [0, 0, 7, 0, 5, 5, 3, 5, 0, 0, 7, 10, 8, 7, 5, 3];
 
+// Download all voice snippets (no audio context needed yet).
+export async function fetchVoice() {
+  const data = {};
+  await Promise.all(Object.keys(SNIPPET_TEXTS).map(async key => {
+    try {
+      const res = await fetch(`assets/voice/${key}.wav`);
+      if (res.ok) data[key] = await res.arrayBuffer();
+    } catch (e) {
+      console.warn('voice snippet missing', key, e);
+    }
+  }));
+  return data;
+}
+
 export function createAudio() {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   ctx.resume();
@@ -120,13 +134,14 @@ export function createAudio() {
     return out;
   }
 
-  async function loadVoice() {
-    await Promise.all(Object.keys(SNIPPET_TEXTS).map(async key => {
+  // Decode prefetched voice data (see fetchVoice).
+  async function loadVoice(data) {
+    await Promise.all(Object.entries(data).map(async ([key, bytes]) => {
       try {
-        const res = await fetch(`assets/voice/${key}.wav`);
-        voice[key] = trim(await ctx.decodeAudioData(await res.arrayBuffer()));
+        // decodeAudioData detaches its input, so decode a copy (data is reused per game).
+        voice[key] = trim(await ctx.decodeAudioData(bytes.slice(0)));
       } catch (e) {
-        console.warn('voice snippet missing', key, e);
+        console.warn('voice snippet not decodable', key, e);
       }
     }));
   }
@@ -159,8 +174,6 @@ export function createAudio() {
       tone(220, t, 0.25, 'square', 0.12, 160);
     } else if (name === 'miss') {
       tone(330, t, 0.2, 'sine', 0.15, 250);
-    } else if (name === 'arrive') {
-      tone(880, t, 0.05, 'sine', 0.08);
     } else if (name === 'pop') {
       tone(500, t, 0.08, 'sine', 0.3, 900);
     }

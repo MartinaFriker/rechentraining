@@ -118,3 +118,10 @@ test('difficulty', () => {
   assert.equal(difficulty({ op: 'mul', a: 23, b: 45, answer: 1035 }, withS({ mulDigits: [2, 2] })), 3);
   assert.equal(difficulty({ op: 'div', a: 56, b: 8, answer: 7 }, withS({ divDigits: [1, 1] })), 1);
 });
+
+test('tasks touching the range limit occur (review I2)', () => {
+  const texts = new Set(many(withS({ ops: ['add', 'sub'], range: 10 }), 4000, 9).map(t => t.text));
+  assert.ok(texts.has('3 + 7') && texts.has('5 + 5') && texts.has('10 − 4'), 'Zehnerfreunde missing');
+  const t100 = new Set(many(withS({ ops: ['add', 'sub'], range: 100 }), 20000, 9).map(t => t.text));
+  assert.ok(t100.has('50 + 50') || t100.has('30 + 70') || t100.has('100 − 30'), 'tasks reaching 100 missing');
+});
