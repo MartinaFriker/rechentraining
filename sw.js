@@ -26,6 +26,7 @@ const APP_FILES = [
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
+  'assets/music/disco-funk-background.mp3',
   ...Object.keys(SNIPPET_TEXTS).map(key => `assets/voice/${key}.wav`),
 ];
 

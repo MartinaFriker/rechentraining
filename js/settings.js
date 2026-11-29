@@ -16,6 +16,8 @@ export const DEFAULTS = Object.freeze({
   divDigits: [1, 1],
   tempo: 'langsam',
   hand: 'right',
+  music: 2, // volume 0 = off, 1 = soft, 2 = medium, 3 = loud
+  sounds: 2, // volume of the game sounds, same scale
 });
 
 function make(overrides) {
@@ -72,6 +74,10 @@ export function parseSettings(search) {
   s.divDigits = parseDigits(p.get('div'), DEFAULTS.divDigits);
   if (TEMPOS.includes(p.get('tempo'))) s.tempo = p.get('tempo');
   if (HANDS.includes(p.get('hand'))) s.hand = p.get('hand');
+  for (const key of ['music', 'sounds']) {
+    const level = Number(p.get(key));
+    if (p.has(key) && [0, 1, 2, 3].includes(level)) s[key] = level;
+  }
   return s;
 }
 
@@ -84,6 +90,6 @@ export function serializeSettings(s) {
   if (carry.length) parts.push('carry=' + carry.join(','));
   if (s.mixNoCarry) parts.push('mix=1');
   parts.push('mul=' + s.mulDigits.join('x'), 'div=' + s.divDigits.join('x'),
-    'tempo=' + s.tempo, 'hand=' + s.hand);
+    'tempo=' + s.tempo, 'hand=' + s.hand, 'music=' + s.music, 'sounds=' + s.sounds);
   return parts.join('&');
 }

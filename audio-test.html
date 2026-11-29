@@ -15,14 +15,15 @@
 <button id="stop">Stopp</button>
 <p id="out"></p>
 <script type="module">
-import { createAudio, fetchVoice } from './js/audio.js';
+import { createAudio, fetchVoice, fetchMusic } from './js/audio.js';
 import { taskKeys } from './js/numberwords.js';
 let audio;
 const $ = id => document.getElementById(id);
 $('start').onclick = async () => {
   audio = createAudio();
   await audio.loadVoice(await fetchVoice());
-  audio.startMusic(100);
+  await audio.loadMusic(await fetchMusic());
+  audio.startMusic(117);
   window.audio = audio;
   $('out').textContent = 'läuft';
 };

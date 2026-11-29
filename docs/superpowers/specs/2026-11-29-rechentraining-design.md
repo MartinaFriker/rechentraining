@@ -49,7 +49,7 @@ Ziel ist **Motivation**: Kinder sollen freiwillig und gern rechnen üben. Diese 
 
 **Vorlesen** – Der Quest-Browser unterstützt laut Foren die eingebaute Sprachausgabe (`speechSynthesis`) nicht. Gewählt: **vorproduzierte Sprachschnipsel** mit der freien deutschen Computerstimme «Thorsten» (Piper-TTS, Stimme CC0), die zur Laufzeit zusammengesetzt werden. Alternative eigene Stimme wurde verworfen (zu viele Aufnahmen). Falls `speechSynthesis` auf dem Gerät doch vorhanden ist, darf es nicht stattdessen genutzt werden – einheitliche Stimme ist wichtiger.
 
-**Musik** – Gewählt: **im Code erzeugte Beats** (Web Audio), mehrere Tempi, rechtlich frei. Freie CC0-Musik als Alternative verworfen (Lizenzprüfung, Takt muss bekannt sein).
+**Musik** – Zuerst im Code erzeugte Beats; nach dem ersten Test auf der Brille verworfen (klang schlecht). Gewählt: «Disco Funk Background» von VibeHorn (Pixabay-Inhaltslizenz), 117 BPM, Bälle im Takt der Musik. Musik und Spielgeräusche einzeln einstellbar (aus/leise/mittel/laut).
 
 **Schläger** – Tennisschläger (neutral). Trommeln verworfen (gibt es schon), Boxen und Zauberstab später.
 

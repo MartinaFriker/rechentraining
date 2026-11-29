@@ -4,7 +4,7 @@ A mental-arithmetic game for the Meta Quest 3 (WebXR, runs in the Quest browser)
 
 - Correct = 1 point. A wrong ball or a miss = no point and no deduction. You cannot lose.
 - Harder tasks get more beats of thinking time. The base tempo is *langsam / mittel / schnell*.
-- After the song (about 2½ minutes) comes a practice round with the wrong tasks. There is no music and no time pressure, and the balls wait. A second mistake shows and says the solution.
+- After the song (2 minutes) comes a practice round with the wrong tasks. There is no music and no time pressure, and the balls wait. A second mistake shows and says the solution.
 - At the end: points, plus a list of the wrong tasks with their results. Buttons *Nochmals* and *Zurück zur Auswahl* (touch them with the racket).
 - Nothing is stored or sent anywhere. The settings live only in the link.
 
@@ -18,13 +18,15 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
    - **Plus/Minus:** number range 0–5 … 0–10'000, and carrying/borrowing per place (Zehner, Hunderter, Tausender). Unticked places never carry. With ticked places, every task carries in at least one of them. *auch Rechnungen ohne Übergang mischen* adds about a third of tasks without any carrying.
    - **Mal:** digits of both factors (1 digit = 0–10, as in the small times table).
    - **Geteilt:** digits of the divisor (1 digit = 1–10) and of the result (1 digit = 0–10). The division always comes out even.
-   - **Tempo** and the **hand** that holds the racket.
+   - **Tempo** (more or less thinking time) and the **hand** that holds the racket.
+   - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
+   Ready-made levels keep the chosen hand, tempo and volumes.
 3. *Link für diese Übung* gives a link for exactly this exercise. Save it as a bookmark in the Quest browser, or create it on a computer and open it on the headset.
 4. *Spielen* starts VR.
 
 ### Link format
 
-`?ops=add,sub&range=1000&carry=t,h&mix=1&mul=1x1&div=1x1&tempo=langsam&hand=right`
+`?ops=add,sub&range=1000&carry=t,h&mix=1&mul=1x1&div=1x1&tempo=langsam&hand=right&music=2&sounds=2`
 
 `carry`: `t` tens, `h` hundreds, `k` thousands. `mul`/`div`: digits as `AxB`. Invalid values fall back to the defaults.
 
@@ -77,6 +79,8 @@ cd ../.. && tools/make-voice.sh
 
 ## Music and sounds
 
-Sound effects are generated in code (Web Audio). The generated background music was removed after the first test on the headset; the beat clock still runs silently and times the balls. CC0 music is planned.
+- **Music:** «Disco Funk Background» by VibeHorn ([Pixabay](https://pixabay.com/de/music/funk-disco-funk-background-507219/), Pixabay Content License: free to use in apps, no attribution required; marked as AI-generated on Pixabay). File: `assets/music/disco-funk-background.mp3`. Measured tempo 117 BPM, first beat at 0.045 s (`MUSIC` in `js/config.js`). The balls arrive on its beat; a round lasts one play-through (2:00). No music in the practice round.
+- **Volumes:** music and game sounds separately: aus / leise / mittel / laut (link parameters `music` and `sounds`, 0–3). The reading voice is always on.
+- **Sound effects** are generated in code (Web Audio).
 
 A hit ball bounces off the racket face, so its direction follows how the racket is held and swung (`bounceVelocity` in `js/xr/hit.js`).

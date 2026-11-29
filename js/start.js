@@ -1,6 +1,6 @@
 // Start page: presets, custom settings form, shareable link, play button.
 import { PRESETS, parseSettings, serializeSettings, carryPlaces } from './settings.js';
-import { createAudio, fetchVoice } from './audio.js';
+import { createAudio, fetchVoice, fetchMusic } from './audio.js';
 import { formatNumber } from './tasks.js';
 
 const form = document.getElementById('form');
@@ -24,6 +24,8 @@ function fillForm(s) {
   form.elements.div2.value = String(s.divDigits[1]);
   form.elements.tempo.value = s.tempo;
   form.elements.hand.value = s.hand;
+  form.elements.music.value = String(s.music);
+  form.elements.sounds.value = String(s.sounds);
 }
 
 function readForm() {
@@ -38,6 +40,8 @@ function readForm() {
   p.set('div', form.elements.div1.value + 'x' + form.elements.div2.value);
   p.set('tempo', form.elements.tempo.value);
   p.set('hand', form.elements.hand.value);
+  p.set('music', form.elements.music.value);
+  p.set('sounds', form.elements.sounds.value);
   // parseSettings validates and drops carry places outside the range.
   return parseSettings(p.toString());
 }
@@ -70,6 +74,7 @@ function describe(s) {
   if (s.ops.includes('mul')) parts.push('Mal: ' + DIGITS(s.mulDigits[0]) + ' · ' + DIGITS(s.mulDigits[1]));
   if (s.ops.includes('div')) parts.push('Geteilt: Teiler ' + DIGITS(s.divDigits[0]) + ', Resultat ' + DIGITS(s.divDigits[1]));
   parts.push('Tempo ' + s.tempo);
+  if (s.music === 0) parts.push('ohne Musik');
   return parts.join(' · ');
 }
 
@@ -84,17 +89,24 @@ function apply(s, { fill = true } = {}) {
   document.getElementById('link').value = location.origin + location.pathname + '?' + query;
   document.getElementById('summary').textContent = describe(s);
   for (const b of presetBox.children) {
-    b.classList.toggle('active', serializeSettings(PRESETS[b.dataset.index].settings) === query);
+    b.classList.toggle('active', serializeSettings(withPersonal(structuredClone(PRESETS[b.dataset.index].settings))) === query);
   }
 }
 
 // --- presets ------------------------------------------------------------------
+// A preset sets the exercise; hand, tempo and volumes stay as chosen.
+const PERSONAL = ['hand', 'tempo', 'music', 'sounds'];
+function withPersonal(s) {
+  for (const key of PERSONAL) s[key] = settings[key];
+  return s;
+}
+
 PRESETS.forEach((p, i) => {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = p.label;
   b.dataset.index = i;
-  b.addEventListener('click', () => apply(structuredClone(p.settings)));
+  b.addEventListener('click', () => apply(withPersonal(structuredClone(p.settings))));
   presetBox.appendChild(b);
 });
 
@@ -130,6 +142,7 @@ emulation
 const gameModule = import('./xr/game.js');
 gameModule.catch(() => {});
 const voiceData = fetchVoice();
+const musicData = fetchMusic();
 
 let busy = false;
 function resetButton() {
@@ -152,7 +165,7 @@ playButton.addEventListener('click', async () => {
     return;
   }
   // Audio and VR session must both be started directly from the tap.
-  const audio = createAudio();
+  const audio = createAudio({ music: settings.music, sounds: settings.sounds });
   let session;
   try {
     session = await navigator.xr.requestSession('immersive-vr', XR_OPTIONS);
@@ -165,7 +178,8 @@ playButton.addEventListener('click', async () => {
   }
   playButton.textContent = 'Läuft …';
   try {
-    const [{ startGame }] = await Promise.all([gameModule, audio.loadVoice(await voiceData)]);
+    const [{ startGame }] = await Promise.all([gameModule, audio.loadVoice(await voiceData),
+      audio.loadMusic(await musicData)]);
     await startGame(settings, audio, session);
   } catch (e) {
     console.error(e);

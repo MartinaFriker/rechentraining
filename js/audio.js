@@ -1,8 +1,10 @@
-// Web Audio engine: beat clock, generated music, sound effects and
-// voice snippets. createAudio() must be called inside a user gesture.
+// Web Audio engine: beat clock, background music, sound effects and voice
+// snippets. createAudio() must be called inside a user gesture.
 import { SNIPPET_TEXTS } from './numberwords.js';
+import { MUSIC, VOLUME } from './config.js';
 
 const SILENCE = 0.01; // amplitude below which voice audio counts as silence
+const DUCK = 0.45; // music level while the voice speaks (factor)
 
 // Download all voice snippets (no audio context needed yet).
 export async function fetchVoice() {
@@ -18,22 +20,40 @@ export async function fetchVoice() {
   return data;
 }
 
-export function createAudio() {
+// Download the background music (null if it cannot be loaded).
+export async function fetchMusic() {
+  try {
+    const res = await fetch(MUSIC.url);
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch (e) {
+    console.warn('music missing', e);
+    return null;
+  }
+}
+
+// levels: { music: 0..3, sounds: 0..3 } (0 = off). The voice is always on.
+export function createAudio(levels = { music: 2, sounds: 2 }) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   ctx.resume();
 
   const master = ctx.createGain();
   master.gain.value = 0.9;
   master.connect(ctx.destination);
+  const musicLevel = VOLUME[levels.music] ?? VOLUME[2];
   const musicGain = ctx.createGain();
-  musicGain.gain.value = 0.5;
+  musicGain.gain.value = musicLevel;
   musicGain.connect(master);
+  const soundGain = ctx.createGain();
+  soundGain.gain.value = (VOLUME[levels.sounds] ?? VOLUME[2]) * 2; // effects are quiet by design
+  soundGain.connect(master);
   const voiceGain = ctx.createGain();
   voiceGain.gain.value = 1;
   voiceGain.connect(master);
 
   const voice = {};
-  let music = null; // { bpm, start }
+  let musicBuffer = null;
+  let musicSource = null;
+  let clock = null; // { bpm, start }
 
   function tone(freq, t, dur, type = 'sine', level = 0.3, freqEnd) {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -42,27 +62,56 @@ export function createAudio() {
     if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
     g.gain.setValueAtTime(level, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g).connect(master);
+    o.connect(g).connect(soundGain);
     o.start(t); o.stop(t + dur + 0.05);
   }
 
-  // --- beat clock ------------------------------------------------------------
-  // Silent: it only times when balls arrive. (Generated music was removed.)
+  // --- music and beat clock -----------------------------------------------------
+  async function loadMusic(bytes) {
+    if (!bytes || musicLevel === 0) return;
+    try {
+      musicBuffer = await ctx.decodeAudioData(bytes.slice(0));
+    } catch (e) {
+      console.warn('music not decodable', e);
+    }
+  }
+
+  // Starts the beat clock and, if loaded and not switched off, the music.
+  // Beat 0 is the music's first beat, so balls arrive on the music's beat.
   function startMusic(bpm) {
-    music = { bpm, start: ctx.currentTime + 0.1 };
+    stopMusic();
+    const t = ctx.currentTime + 0.1;
+    clock = { bpm, start: t + (musicBuffer ? MUSIC.firstBeat : 0) };
+    if (musicBuffer) {
+      musicGain.gain.cancelScheduledValues(0);
+      musicGain.gain.setValueAtTime(musicLevel, t);
+      musicSource = ctx.createBufferSource();
+      musicSource.buffer = musicBuffer;
+      musicSource.loop = true;
+      musicSource.connect(musicGain);
+      musicSource.start(t);
+    }
   }
 
   function stopMusic() {
-    music = null;
+    if (musicSource) {
+      // Short fade-out instead of a hard cut.
+      const t = ctx.currentTime;
+      musicGain.gain.cancelScheduledValues(t);
+      musicGain.gain.setTargetAtTime(0, t, 0.15);
+      musicSource.stop(t + 0.8);
+      musicSource = null;
+    }
+    clock = null;
   }
 
   function beatNow() {
-    if (!music) return 0;
-    return (ctx.currentTime - music.start) * music.bpm / 60;
+    if (!clock) return 0;
+    return (ctx.currentTime - clock.start) * clock.bpm / 60;
   }
 
   function timeOfBeat(beat) {
-    return music ? music.start + beat * 60 / music.bpm : ctx.currentTime;
+    return clock ? clock.start + beat * 60 / clock.bpm : ctx.currentTime;
   }
 
   // --- voice ------------------------------------------------------------------
@@ -105,8 +154,10 @@ export function createAudio() {
       t += buf.duration + 0.03;
     }
     // Duck the music while speaking.
-    musicGain.gain.setTargetAtTime(0.2, start, 0.05);
-    musicGain.gain.setTargetAtTime(0.5, t, 0.2);
+    if (musicSource) {
+      musicGain.gain.setTargetAtTime(musicLevel * DUCK, start, 0.05);
+      musicGain.gain.setTargetAtTime(musicLevel, t, 0.2);
+    }
     return t;
   }
 
@@ -124,5 +175,5 @@ export function createAudio() {
     }
   }
 
-  return { ctx, loadVoice, startMusic, stopMusic, beatNow, timeOfBeat, say, sfx };
+  return { ctx, loadVoice, loadMusic, startMusic, stopMusic, beatNow, timeOfBeat, say, sfx };
 }

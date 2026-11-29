@@ -1,15 +1,23 @@
 // All tunable game constants in one place.
 
-// Beats per minute of the generated music, per tempo setting.
-export const BPM = { langsam: 90, mittel: 100, schnell: 110 };
+// Background music: "Disco Funk Background" by VibeHorn (Pixabay Content License).
+// Tempo and the time of its first beat were measured from the file.
+export const MUSIC = { url: 'assets/music/disco-funk-background.mp3', bpm: 117, firstBeat: 0.045 };
+
+// Beats per minute of the beat clock. The music has one tempo, so it is the
+// same for every tempo setting; the setting changes the gaps instead.
+export const BPM = { langsam: MUSIC.bpm, mittel: MUSIC.bpm, schnell: MUSIC.bpm };
 
 // Beats between showing a task and its balls arriving: base per tempo
 // plus extra beats per difficulty step above 1.
-export const GAP_BASE = { langsam: 10, mittel: 8, schnell: 6 };
-export const GAP_PER_DIFFICULTY = 3;
+export const GAP_BASE = { langsam: 13, mittel: 9, schnell: 7 };
+export const GAP_PER_DIFFICULTY = 4;
 
-// Length of one round (about one song).
-export const ROUND_SECONDS = 150;
+// Length of one round: one play-through of the song (2:00).
+export const ROUND_SECONDS = 120;
+
+// Gain per volume level (0 = off, 1 = soft, 2 = medium, 3 = loud).
+export const VOLUME = [0, 0.25, 0.5, 0.9];
 
 // How long the balls fly before they reach the player.
 export const FLIGHT_SECONDS = 3;

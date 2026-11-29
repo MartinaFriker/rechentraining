@@ -7,11 +7,12 @@ import { mulberry32 } from '../js/rng.js';
 const settings = { ...PRESETS.find(p => p.id === 'pm100').settings, tempo: 'mittel' };
 
 test('gap and round length', () => {
-  assert.equal(gapBeats(1, 'mittel'), 8);
-  assert.equal(gapBeats(5, 'mittel'), 20);
-  assert.equal(gapBeats(1, 'schnell'), 6);
-  assert.equal(gapBeats(1, 'langsam'), 10);
-  assert.equal(roundBeats('mittel'), 250);
+  // The music runs at 117 BPM for every tempo; tempo only changes the gaps.
+  assert.equal(gapBeats(1, 'mittel'), 9);
+  assert.equal(gapBeats(5, 'mittel'), 25);
+  assert.equal(gapBeats(1, 'schnell'), 7);
+  assert.equal(gapBeats(1, 'langsam'), 13);
+  assert.equal(roundBeats('mittel'), 234);
 });
 
 test('challenge shape and timing', () => {
@@ -44,13 +45,13 @@ test('no task past round end', () => {
   const r = createRound(settings, mulberry32(3));
   let beat = 0, count = 0, c;
   while ((c = r.nextChallenge(beat))) {
-    assert.ok(c.arriveBeat <= 250, String(c.arriveBeat));
+    assert.ok(c.arriveBeat <= 234, String(c.arriveBeat));
     r.answer(c.task.id, c.task.answer);
     beat = c.arriveBeat;
     count++;
   }
   assert.ok(count > 5);
-  assert.equal(r.nextChallenge(249), null);
+  assert.equal(r.nextChallenge(233), null);
 });
 
 test('no identical task twice in a row', () => {
