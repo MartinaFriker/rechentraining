@@ -75,8 +75,8 @@ Normale Webseite im Quest-Browser (bzw. am Computer):
   - Nichts angekreuzt = Rechnungen ganz ohne Übergang.
   - Zusatzschalter «auch Rechnungen ohne Übergang mischen» (*meine Entscheidung*): dann ist etwa ein Drittel der Rechnungen ohne Übergang.
   - Beispiele bis 1000: 347 + 28 (nur Zehner), 347 + 160 (nur Hunderter), 347 + 268 (beides).
-- **Mal – Stellen**: Stellenzahl der ersten und der zweiten Zahl, je 1–3 (z. B. 1·1 = Einmaleins, 2·1, 2·2). «1 Stelle» heisst hier 1–10, also inkl. 10 wie im kleinen Einmaleins, ohne 0 (*meine Entscheidung*).
-- **Geteilt – Stellen**: Stellenzahl von Divisor und Resultat, je 1–3 («1 Stelle» = 1–10 wie bei Mal). Geht immer ohne Rest auf.
+- **Mal – Stellen**: Stellenzahl der ersten und der zweiten Zahl, je 1–3 (z. B. 1·1 = Einmaleins, 2·1, 2·2). «1 Stelle» heisst hier 0–10, also inkl. 0 und 10 wie im kleinen Einmaleins.
+- **Geteilt – Stellen**: Stellenzahl von Divisor und Resultat, je 1–3 («1 Stelle» = 0–10 wie bei Mal; der Divisor ist nie 0, das Resultat darf 0 sein, z. B. 0 : 5 = 0). Geht immer ohne Rest auf.
 - **Tempo**: langsam / mittel / schnell (Grundtempo, siehe Takt).
 
 ### Eine Runde
