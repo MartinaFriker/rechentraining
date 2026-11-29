@@ -1,0 +1,80 @@
+# Rechentraining – Tennis
+
+A mental-arithmetic game for the Meta Quest 3 (WebXR, runs in the Quest browser). The task appears on a board and is read aloud. Three balls with numbers arrive on the beat of the music, and the child hits the correct one back with a tennis racket.
+
+- Correct = 1 point. A wrong ball or a miss = no point and no deduction. You cannot lose.
+- Harder tasks get more beats of thinking time. The base tempo is *langsam / mittel / schnell*.
+- After the song (about 2½ minutes) comes a practice round with the wrong tasks. There is no music and no time pressure, and the balls wait. A second mistake shows and says the solution.
+- At the end: points, plus a list of the wrong tasks with their results. Buttons *Nochmals* and *Zurück zur Auswahl* (touch them with the racket).
+- Nothing is stored or sent anywhere. The settings live only in the link.
+
+Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementation plan: `docs/superpowers/plans/2026-11-29-rechentraining-tennis.md`.
+
+## Using it
+
+1. Open the page in the Quest browser.
+2. Pick a ready-made level, or open *Eigene Übung einstellen*:
+   - **Rechenarten:** Plus, Minus, Mal, Geteilt (mixed when several are ticked).
+   - **Plus/Minus:** number range 0–5 … 0–10'000, and carrying/borrowing per place (Zehner, Hunderter, Tausender). Unticked places never carry. With ticked places, every task carries in at least one of them. *auch Rechnungen ohne Übergang mischen* adds about a third of tasks without any carrying.
+   - **Mal:** digits of both factors (1 digit = 0–10, as in the small times table).
+   - **Geteilt:** digits of the divisor (1 digit = 1–10) and of the result (1 digit = 0–10). The division always comes out even.
+   - **Tempo** and the **hand** that holds the racket.
+3. *Link für diese Übung* gives a link for exactly this exercise. Save it as a bookmark in the Quest browser, or create it on a computer and open it on the headset.
+4. *Spielen* starts VR.
+
+### Link format
+
+`?ops=add,sub&range=1000&carry=t,h&mix=1&mul=1x1&div=1x1&tempo=langsam&hand=right`
+
+`carry`: `t` tens, `h` hundreds, `k` thousands. `mul`/`div`: digits as `AxB`. Invalid values fall back to the defaults.
+
+### As an app on the Quest
+
+As far as I could find, the Quest browser has no "install app" button for web apps. The simple way is a **bookmark**. A real app in the Quest menu is possible later: package the page with Meta's Bubblewrap tool and sideload it (needs developer mode). See Meta's [PWA packaging docs](https://developers.meta.com/horizon/documentation/web/pwa-packaging/).
+
+After the first visit the page also works offline (service worker; bump `VERSION` in `sw.js` on every change).
+
+## Development
+
+No build step. Serve the folder with any static server, for example `python3 -m http.server 8645`.
+
+- **Tests:** `npm test` runs the unit tests (Node ≥ 20, no dependencies).
+- **Without a headset:** add `&emulate=1` to the address. This loads [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime), which emulates a Quest 3. `window.xrDevice.controllers.right.position.set(x, y, z)` moves the racket from the console.
+- **Short round for testing:** `&debugRound=20` makes a round last 20 seconds.
+- **Audio check:** `audio-test.html` plays the beat, voice and sounds.
+- The service worker is not registered on `localhost`, so development always loads fresh files.
+
+### Files
+
+| Path | What |
+|---|---|
+| `js/settings.js` | Settings, presets, link format |
+| `js/tasks.js` | Task generator with carry control, difficulty, number format |
+| `js/distractors.js` | Plausible wrong answers (typical mistakes) |
+| `js/round.js` | Round timing, scoring, practice |
+| `js/numberwords.js` | German number words → voice snippet keys |
+| `js/config.js` | Tunable constants (tempo, gaps, round length, sizes) |
+| `js/audio.js` | Generated music, sound effects, voice playback |
+| `js/start.js`, `index.html`, `css/style.css` | Start page |
+| `js/xr/game.js`, `js/xr/hit.js`, `js/xr/emulate.js` | VR scene, hit detection, emulator |
+| `assets/voice/` | 126 voice snippets (generated) |
+
+The pure modules (`settings`, `tasks`, `distractors`, `round`, `numberwords`, `xr/hit`) have no browser dependencies and are meant to be ported to a later Unity version.
+
+### Regenerating the voice
+
+The voice is Piper TTS with the free German voice *Thorsten* (`de_DE-thorsten-medium`):
+
+```bash
+python3 -m venv tools/.venv && tools/.venv/bin/pip install piper-tts
+mkdir -p tools/models && cd tools/models
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json
+cd ../.. && tools/make-voice.sh
+```
+
+`tools/.venv` and `tools/models` are not committed.
+
+## Music
+
+All music and sounds are generated in code (Web Audio), so there are no copyright questions.

@@ -153,3 +153,8 @@ playButton.addEventListener('click', async () => {
 });
 
 apply(settings);
+
+// Offline support (not on localhost, so development always loads fresh files).
+if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) {
+  navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
+}
