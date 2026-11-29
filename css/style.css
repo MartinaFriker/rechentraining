@@ -71,3 +71,6 @@ select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 2px soli
 .play:disabled { opacity: .6; cursor: wait; }
 .message { margin-top: 14px; padding: 14px 18px; border-radius: var(--radius); background: #fff3d6; }
 [hidden] { display: none !important; }
+
+/* Canvas of the VR session (visible only in the emulator on a computer). */
+.xr-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 10; }

@@ -78,7 +78,8 @@ function apply(s, { fill = true } = {}) {
   if (fill) fillForm(s);
   updateVisibility(s);
   const query = serializeSettings(s);
-  const extra = emulate ? '&emulate=1' : '';
+  // Keep developer-only parameters in the address bar (not in the shared link).
+  const extra = ['emulate', 'debugRound'].filter(k => params.has(k)).map(k => `&${k}=${params.get(k)}`).join('');
   history.replaceState(null, '', '?' + query + extra);
   document.getElementById('link').value = location.origin + location.pathname + '?' + query;
   document.getElementById('summary').textContent = describe(s);
