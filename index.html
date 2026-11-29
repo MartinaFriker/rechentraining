@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rechentraining – Tennis</title>
+<meta name="theme-color" content="#1d6b5a">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rechentraining <span class="variant">– Tennis</span></h1>
+    <p class="lead">Rechnung hören, richtigen Ball zurückschlagen.</p>
+  </header>
+
+  <section>
+    <h2>Schnell starten</h2>
+    <div id="presets" class="presets"></div>
+  </section>
+
+  <details id="custom">
+    <summary>Eigene Übung einstellen</summary>
+    <form id="form" autocomplete="off">
+      <fieldset>
+        <legend>Rechenarten</legend>
+        <div class="chips">
+          <label><input type="checkbox" name="ops" value="add"><span>Plus</span></label>
+          <label><input type="checkbox" name="ops" value="sub"><span>Minus</span></label>
+          <label><input type="checkbox" name="ops" value="mul"><span>Mal</span></label>
+          <label><input type="checkbox" name="ops" value="div"><span>Geteilt</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset id="sec-addsub">
+        <legend>Plus und Minus</legend>
+        <label class="row">Zahlenraum
+          <select name="range">
+            <option value="5">0 bis 5</option>
+            <option value="10">0 bis 10</option>
+            <option value="20">0 bis 20</option>
+            <option value="100">0 bis 100</option>
+            <option value="1000">0 bis 1'000</option>
+            <option value="10000">0 bis 10'000</option>
+          </select>
+        </label>
+        <div id="carry-box">
+          <p class="hint">Übergang an diesen Stellen (Minus: Entbündeln):</p>
+          <div class="chips">
+            <label data-place="tens"><input type="checkbox" name="carry" value="tens"><span>Zehnerübergang</span></label>
+            <label data-place="hundreds"><input type="checkbox" name="carry" value="hundreds"><span>Hunderterübergang</span></label>
+            <label data-place="thousands"><input type="checkbox" name="carry" value="thousands"><span>Tausenderübergang</span></label>
+          </div>
+          <label class="row check"><input type="checkbox" name="mix"> auch Rechnungen ohne Übergang mischen</label>
+        </div>
+      </fieldset>
+
+      <fieldset id="sec-mul">
+        <legend>Mal</legend>
+        <label class="row">Erste Zahl
+          <select name="mul1"><option value="1">1 Stelle (0–10)</option><option value="2">2 Stellen</option><option value="3">3 Stellen</option></select>
+        </label>
+        <label class="row">Zweite Zahl
+          <select name="mul2"><option value="1">1 Stelle (0–10)</option><option value="2">2 Stellen</option><option value="3">3 Stellen</option></select>
+        </label>
+      </fieldset>
+
+      <fieldset id="sec-div">
+        <legend>Geteilt</legend>
+        <label class="row">Teiler
+          <select name="div1"><option value="1">1 Stelle (1–10)</option><option value="2">2 Stellen</option><option value="3">3 Stellen</option></select>
+        </label>
+        <label class="row">Resultat
+          <select name="div2"><option value="1">1 Stelle (0–10)</option><option value="2">2 Stellen</option><option value="3">3 Stellen</option></select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tempo</legend>
+        <div class="chips">
+          <label><input type="radio" name="tempo" value="langsam"><span>langsam</span></label>
+          <label><input type="radio" name="tempo" value="mittel"><span>mittel</span></label>
+          <label><input type="radio" name="tempo" value="schnell"><span>schnell</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Schläger in der Hand</legend>
+        <div class="chips">
+          <label><input type="radio" name="hand" value="right"><span>rechts</span></label>
+          <label><input type="radio" name="hand" value="left"><span>links</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Link für diese Übung</legend>
+        <p class="hint">Als Lesezeichen speichern oder in der Brille öffnen.</p>
+        <div class="linkrow">
+          <input id="link" readonly>
+          <button type="button" id="copy">Kopieren</button>
+        </div>
+      </fieldset>
+    </form>
+  </details>
+
+  <p id="summary" class="summary"></p>
+  <button id="play" class="play">Spielen</button>
+  <p id="message" class="message" hidden></p>
+</main>
+<script type="module" src="js/start.js"></script>
+</body>
+</html>

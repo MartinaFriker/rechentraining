@@ -1,0 +1,154 @@
+// Start page: presets, custom settings form, shareable link, play button.
+import { PRESETS, parseSettings, serializeSettings, carryPlaces } from './settings.js';
+import { createAudio } from './audio.js';
+import { formatNumber } from './tasks.js';
+
+const form = document.getElementById('form');
+const presetBox = document.getElementById('presets');
+const playButton = document.getElementById('play');
+const message = document.getElementById('message');
+const params = new URLSearchParams(location.search);
+const emulate = params.get('emulate') === '1';
+
+let settings = parseSettings(location.search);
+
+// --- form <-> settings ---------------------------------------------------------
+function fillForm(s) {
+  for (const el of form.elements.ops) el.checked = s.ops.includes(el.value);
+  form.elements.range.value = String(s.range);
+  for (const el of form.elements.carry) el.checked = !!s.carry[el.value];
+  form.elements.mix.checked = s.mixNoCarry;
+  form.elements.mul1.value = String(s.mulDigits[0]);
+  form.elements.mul2.value = String(s.mulDigits[1]);
+  form.elements.div1.value = String(s.divDigits[0]);
+  form.elements.div2.value = String(s.divDigits[1]);
+  form.elements.tempo.value = s.tempo;
+  form.elements.hand.value = s.hand;
+}
+
+function readForm() {
+  const p = new URLSearchParams();
+  const ops = [...form.elements.ops].filter(e => e.checked).map(e => e.value);
+  p.set('ops', ops.join(','));
+  p.set('range', form.elements.range.value);
+  const codes = { tens: 't', hundreds: 'h', thousands: 'k' };
+  p.set('carry', [...form.elements.carry].filter(e => e.checked).map(e => codes[e.value]).join(','));
+  if (form.elements.mix.checked) p.set('mix', '1');
+  p.set('mul', form.elements.mul1.value + 'x' + form.elements.mul2.value);
+  p.set('div', form.elements.div1.value + 'x' + form.elements.div2.value);
+  p.set('tempo', form.elements.tempo.value);
+  p.set('hand', form.elements.hand.value);
+  // parseSettings validates and drops carry places outside the range.
+  return parseSettings(p.toString());
+}
+
+// Show only what matters for the chosen operations and range.
+function updateVisibility(s) {
+  document.getElementById('sec-addsub').hidden = !(s.ops.includes('add') || s.ops.includes('sub'));
+  document.getElementById('sec-mul').hidden = !s.ops.includes('mul');
+  document.getElementById('sec-div').hidden = !s.ops.includes('div');
+  const places = carryPlaces(s.range);
+  document.getElementById('carry-box').hidden = places.length === 0;
+  for (const label of form.querySelectorAll('[data-place]')) {
+    label.hidden = !places.includes(label.dataset.place);
+  }
+}
+
+const OP_NAMES = { add: 'Plus', sub: 'Minus', mul: 'Mal', div: 'Geteilt' };
+const PLACE_NAMES = { tens: 'Zehner', hundreds: 'Hunderter', thousands: 'Tausender' };
+const DIGITS = d => (d === 1 ? '1 Stelle' : d + ' Stellen');
+
+function describe(s) {
+  const parts = [s.ops.map(o => OP_NAMES[o]).join(', ')];
+  if (s.ops.includes('add') || s.ops.includes('sub')) {
+    let t = 'bis ' + formatNumber(s.range);
+    const places = carryPlaces(s.range).filter(p => s.carry[p]);
+    if (places.length) t += ', Übergang: ' + places.map(p => PLACE_NAMES[p]).join(', ') + (s.mixNoCarry ? ' (gemischt)' : '');
+    else if (carryPlaces(s.range).length) t += ', ohne Übergang';
+    parts.push(t);
+  }
+  if (s.ops.includes('mul')) parts.push('Mal: ' + DIGITS(s.mulDigits[0]) + ' · ' + DIGITS(s.mulDigits[1]));
+  if (s.ops.includes('div')) parts.push('Geteilt: Teiler ' + DIGITS(s.divDigits[0]) + ', Resultat ' + DIGITS(s.divDigits[1]));
+  parts.push('Tempo ' + s.tempo);
+  return parts.join(' · ');
+}
+
+function apply(s, { fill = true } = {}) {
+  settings = s;
+  if (fill) fillForm(s);
+  updateVisibility(s);
+  const query = serializeSettings(s);
+  const extra = emulate ? '&emulate=1' : '';
+  history.replaceState(null, '', '?' + query + extra);
+  document.getElementById('link').value = location.origin + location.pathname + '?' + query;
+  document.getElementById('summary').textContent = describe(s);
+  for (const b of presetBox.children) {
+    b.classList.toggle('active', serializeSettings(PRESETS[b.dataset.index].settings) === query);
+  }
+}
+
+// --- presets ------------------------------------------------------------------
+PRESETS.forEach((p, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = p.label;
+  b.dataset.index = i;
+  b.addEventListener('click', () => apply(structuredClone(p.settings)));
+  presetBox.appendChild(b);
+});
+
+form.addEventListener('change', () => {
+  // If every operation was unticked, parseSettings falls back to Plus: show that.
+  const noneTicked = ![...form.elements.ops].some(e => e.checked);
+  apply(readForm(), { fill: noneTicked });
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  const link = document.getElementById('link');
+  link.select();
+  try { await navigator.clipboard.writeText(link.value); } catch { document.execCommand('copy'); }
+});
+
+// --- play ---------------------------------------------------------------------------
+const emulation = emulate ? import('./xr/emulate.js').then(m => m.installEmulator()) : Promise.resolve();
+
+function showMessage(text) {
+  message.textContent = text;
+  message.hidden = !text;
+}
+
+async function vrSupported() {
+  await emulation;
+  try {
+    return !!navigator.xr && await navigator.xr.isSessionSupported('immersive-vr');
+  } catch {
+    return false;
+  }
+}
+
+playButton.addEventListener('click', async () => {
+  showMessage('');
+  // The audio context must be created inside the click.
+  const audio = createAudio();
+  if (!(await vrSupported())) {
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    showMessage('Diese Seite muss in der VR-Brille geöffnet werden.' +
+      (local ? ' Zum Testen am Computer: ?emulate=1 an die Adresse anhängen.' : ''));
+    audio.ctx.close();
+    return;
+  }
+  playButton.disabled = true;
+  playButton.textContent = 'Lädt …';
+  try {
+    await audio.loadVoice();
+    const { startGame } = await import('./xr/game.js');
+    await startGame(settings, audio);
+  } catch (e) {
+    console.error(e);
+    showMessage('Das Spiel konnte nicht gestartet werden: ' + e.message);
+  } finally {
+    playButton.disabled = false;
+    playButton.textContent = 'Spielen';
+  }
+});
+
+apply(settings);
