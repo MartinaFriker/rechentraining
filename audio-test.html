@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Audio-Test</title>
+<style>body{font:18px system-ui;padding:20px} button{font-size:18px;margin:6px;padding:10px 16px}</style>
+</head>
+<body>
+<h1>Audio-Test (nur für Entwicklung)</h1>
+<button id="start">Start</button>
+<button id="say">Sag 7347 + 28</button>
+<button id="big">Sag 345'678 : 999</button>
+<button id="hit">Treffer</button>
+<button id="wrong">Falsch</button>
+<button id="stop">Stopp</button>
+<p id="out"></p>
+<script type="module">
+import { createAudio } from './js/audio.js';
+import { taskKeys } from './js/numberwords.js';
+let audio;
+const $ = id => document.getElementById(id);
+$('start').onclick = async () => {
+  audio = createAudio();
+  await audio.loadVoice();
+  audio.startMusic(100);
+  window.audio = audio;
+  $('out').textContent = 'läuft';
+};
+$('say').onclick = () => audio.say(taskKeys({ op: 'add', a: 7347, b: 28 }));
+$('big').onclick = () => audio.say(taskKeys({ op: 'div', a: 345678, b: 999 }));
+$('hit').onclick = () => audio.sfx('hit');
+$('wrong').onclick = () => audio.sfx('wrong');
+$('stop').onclick = () => audio.stopMusic();
+</script>
+</body>
+</html>
