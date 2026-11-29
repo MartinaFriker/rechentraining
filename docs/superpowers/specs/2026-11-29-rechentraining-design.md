@@ -1,6 +1,6 @@
-# Rechen-Tennis – Design
+# Rechentraining – Design
 
-Stand: 29.11.2026 · Arbeitstitel «Rechen-Tennis» (Name kann noch ändern)
+Stand: 29.11.2026 · Name: «Rechentraining». Die Variante steht als Untertitel dabei, z. B. «Rechentraining – Tennis» (später «– Boxen», «– Zauber»).
 
 ## Worum es geht und warum
 
