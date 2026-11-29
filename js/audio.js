@@ -2,12 +2,7 @@
 // voice snippets. createAudio() must be called inside a user gesture.
 import { SNIPPET_TEXTS } from './numberwords.js';
 
-const LOOKAHEAD = 0.12; // seconds scheduled ahead
-const TICK_MS = 25;
 const SILENCE = 0.01; // amplitude below which voice audio counts as silence
-
-// Bass line in semitones above A1, one note per beat, four bars.
-const BASS = [0, 0, 7, 0, 5, 5, 3, 5, 0, 0, 7, 10, 8, 7, 5, 3];
 
 // Download all voice snippets (no audio context needed yet).
 export async function fetchVoice() {
@@ -37,43 +32,9 @@ export function createAudio() {
   voiceGain.gain.value = 1;
   voiceGain.connect(master);
 
-  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-  const nd = noise.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-
   const voice = {};
-  let music = null; // { bpm, start, nextBeat, timer }
+  let music = null; // { bpm, start }
 
-  // --- instruments -------------------------------------------------------
-  function kick(t) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(140, t);
-    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
-    g.gain.setValueAtTime(0.9, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-    o.connect(g).connect(musicGain);
-    o.start(t); o.stop(t + 0.3);
-  }
-  function hat(t, level) {
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = noise;
-    f.type = 'highpass'; f.frequency.value = 7000;
-    g.gain.setValueAtTime(level, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    s.connect(f).connect(g).connect(musicGain);
-    s.start(t, Math.random() * 0.5, 0.06);
-  }
-  function bass(t, semi, dur) {
-    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.type = 'sawtooth';
-    o.frequency.value = 55 * 2 ** (semi / 12);
-    f.type = 'lowpass'; f.frequency.value = 600;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(f).connect(g).connect(musicGain);
-    o.start(t); o.stop(t + dur + 0.05);
-  }
   function tone(freq, t, dur, type = 'sine', level = 0.3, freqEnd) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type;
@@ -85,29 +46,13 @@ export function createAudio() {
     o.start(t); o.stop(t + dur + 0.05);
   }
 
-  // --- music scheduler -----------------------------------------------------
-  function schedule() {
-    const spb = 60 / music.bpm;
-    while (music.start + music.nextBeat * spb < ctx.currentTime + LOOKAHEAD) {
-      const b = music.nextBeat;
-      const t = music.start + b * spb;
-      kick(t);
-      hat(t + spb / 2, 0.15);
-      if (b % 2 === 1) hat(t, 0.08);
-      bass(t, BASS[b % BASS.length], spb * 0.9);
-      music.nextBeat++;
-    }
-  }
-
+  // --- beat clock ------------------------------------------------------------
+  // Silent: it only times when balls arrive. (Generated music was removed.)
   function startMusic(bpm) {
-    stopMusic();
-    music = { bpm, start: ctx.currentTime + 0.1, nextBeat: 0 };
-    music.timer = setInterval(schedule, TICK_MS);
-    schedule();
+    music = { bpm, start: ctx.currentTime + 0.1 };
   }
 
   function stopMusic() {
-    if (music) clearInterval(music.timer);
     music = null;
   }
 

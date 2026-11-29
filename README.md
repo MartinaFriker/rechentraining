@@ -1,6 +1,6 @@
 # Rechentraining – Tennis
 
-A mental-arithmetic game for the Meta Quest 3 (WebXR, runs in the Quest browser). The task appears on a board and is read aloud. Three balls with numbers arrive on the beat of the music, and the child hits the correct one back with a tennis racket.
+A mental-arithmetic game for the Meta Quest 3 (WebXR, runs in the Quest browser). The task appears on a board and is read aloud. Three balls with numbers arrive on a steady beat, and the child hits the correct one back with a tennis racket.
 
 - Correct = 1 point. A wrong ball or a miss = no point and no deduction. You cannot lose.
 - Harder tasks get more beats of thinking time. The base tempo is *langsam / mittel / schnell*.
@@ -75,6 +75,8 @@ cd ../.. && tools/make-voice.sh
 
 `tools/.venv` and `tools/models` are not committed.
 
-## Music
+## Music and sounds
 
-All music and sounds are generated in code (Web Audio), so there are no copyright questions.
+Sound effects are generated in code (Web Audio). The generated background music was removed after the first test on the headset; the beat clock still runs silently and times the balls. CC0 music is planned.
+
+A hit ball bounces off the racket face, so its direction follows how the racket is held and swung (`bounceVelocity` in `js/xr/hit.js`).

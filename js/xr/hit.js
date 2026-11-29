@@ -51,3 +51,27 @@ export function pickHit(prevHead, head, targets) {
   });
   return best;
 }
+
+const RESTITUTION = 0.8;
+const MIN_SPEED = 4; // m/s, so a gentle touch still sends the ball away
+const MAX_SPEED = 22;
+
+// Velocity of a ball after hitting the racket face: the ball bounces off the
+// face (reflected relative to the moving racket), so the direction follows
+// how the racket is held and swung. Vectors as {x, y, z}; the face normal
+// may point either way.
+export function bounceVelocity(ballVel, racketVel, normal) {
+  const n = normal;
+  const u = sub(ballVel, racketVel);
+  const k = (1 + RESTITUTION) * dot(u, n);
+  let out = { x: u.x - k * n.x + racketVel.x, y: u.y - k * n.y + racketVel.y, z: u.z - k * n.z + racketVel.z };
+  let speed = Math.hypot(out.x, out.y, out.z);
+  if (speed < 1e-6) {
+    // No movement at all: send the ball along the face normal, away from the player.
+    out = n.z <= 0 ? { ...n } : { x: -n.x, y: -n.y, z: -n.z };
+    speed = 1;
+  }
+  const target = Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed));
+  const f = target / speed;
+  return { x: out.x * f, y: out.y * f, z: out.z * f };
+}

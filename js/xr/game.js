@@ -8,7 +8,7 @@ import {
 import { createRound, createPractice } from '../round.js';
 import { taskKeys, numberKeys, SOLUTION_KEY } from '../numberwords.js';
 import { formatNumber } from '../tasks.js';
-import { pickHit } from './hit.js';
+import { pickHit, bounceVelocity } from './hit.js';
 
 const START_Z = ARRIVE_Z - 8; // where balls appear
 const SPEED = (ARRIVE_Z - START_Z) / FLIGHT_SECONDS; // metres per second towards the player
@@ -18,6 +18,7 @@ const HIT_RADIUS = BALL_RADIUS + RACKET_RADIUS;
 const BUTTON_RADIUS = 0.16;
 const SETTLE_SECONDS = 0.6; // wait for a stable head pose before the first round
 const ARM_SECONDS = 0.8; // practice balls and end buttons react only after this delay
+const FLY_SECONDS = 2; // a hit ball is removed after this time
 
 // ---------------------------------------------------------------------------
 // Canvas helpers
@@ -116,23 +117,24 @@ function buildEnvironment(scene) {
   }
 }
 
+// The racket is held like in a real handshake grip: the handle runs along the
+// grip space's -Z axis (the axis of a held rod) through the fist at the origin.
 function buildRacket() {
   const group = new THREE.Group();
   const frameMat = new THREE.MeshStandardMaterial({ color: 0xe24a3b, roughness: 0.5 });
-  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.24, 12),
-    new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 }));
-  handle.rotation.x = Math.PI / 2;
-  handle.position.z = -0.08;
-  group.add(handle);
-  const throat = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.014, 0.12, 8), frameMat);
-  throat.rotation.x = Math.PI / 2;
-  throat.position.z = -0.24;
-  group.add(throat);
+  const along = (mesh, z) => { mesh.rotation.x = Math.PI / 2; mesh.position.z = z; group.add(mesh); };
+
+  // Handle from z +0.07 (butt end just behind the fist) to z -0.13.
+  along(new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.2, 12),
+    new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 })), -0.03);
+  along(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.015, 12), frameMat), 0.075);
+  along(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.12, 8), frameMat), -0.19);
+
   const head = new THREE.Group();
-  head.position.z = -0.42;
+  head.position.z = -0.4;
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, 8, 32), frameMat);
   rim.scale.set(1, 1.25, 1);
-  rim.rotation.y = Math.PI / 2; // strings face sideways, like a forehand
+  rim.rotation.y = Math.PI / 2; // strings face sideways (along X), like a forehand
   head.add(rim);
   const strings = new THREE.Mesh(new THREE.CircleGeometry(0.125, 24),
     new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
@@ -140,9 +142,36 @@ function buildRacket() {
   strings.rotation.y = Math.PI / 2;
   head.add(strings);
   group.add(head);
-  // Tilt the racket up a little from the controller.
-  group.rotation.x = 0.5;
+
+  group.add(buildGlove());
   return { group, head };
+}
+
+// A simple cartoon glove closed around the handle (same for both hands).
+function buildGlove() {
+  const glove = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.8 });
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
+  fist.scale.set(0.04, 0.045, 0.055);
+  glove.add(fist);
+  // Four fingers wrapped around the handle.
+  for (const z of [-0.036, -0.012, 0.012, 0.036]) {
+    const finger = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.012, 8, 20), mat);
+    finger.position.z = z;
+    glove.add(finger);
+  }
+  // Thumb lying on top of the handle.
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.04, 4, 8), mat);
+  thumb.rotation.x = Math.PI / 2;
+  thumb.position.set(0, 0.035, -0.03);
+  glove.add(thumb);
+  // Cuff towards the wrist.
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.04, 16), mat);
+  cuff.rotation.x = Math.PI / 2;
+  cuff.position.z = 0.075;
+  cuff.position.y = -0.005;
+  glove.add(cuff);
+  return glove;
 }
 
 function buildBoard(scene) {
@@ -260,7 +289,7 @@ export async function startGame(settings, audio, session) {
   // --- balls ---------------------------------------------------------------------
   const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 16);
   const ballMat = new THREE.MeshStandardMaterial({ color: 0xd8e84a, roughness: 0.8 });
-  // mode: idle | incoming | waiting (practice) | returning | dropping
+  // mode: idle | incoming | waiting (practice) | flying (after a hit)
   const balls = LANE_X.map(() => {
     const mesh = new THREE.Mesh(ballGeo, ballMat);
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }));
@@ -393,10 +422,17 @@ export async function startGame(settings, audio, session) {
   // --- hits --------------------------------------------------------------------------
 
   // Segment the racket head travelled since the last frame.
-  function racketSwing() {
+  const faceQuat = new THREE.Quaternion();
+  function racketSwing(dt) {
     if (!racketGrip) return null;
     racket.head.getWorldPosition(head);
-    const swing = havePrev ? { from: prevHead.clone(), to: head.clone() } : null;
+    let swing = null;
+    if (havePrev && dt > 0) {
+      // The strings face along the head's local X axis.
+      const normal = new THREE.Vector3(1, 0, 0).applyQuaternion(racket.head.getWorldQuaternion(faceQuat));
+      const velocity = head.clone().sub(prevHead).divideScalar(dt);
+      swing = { from: prevHead.clone(), to: head.clone(), velocity, normal };
+    }
     prevHead.copy(head);
     havePrev = true;
     return swing;
@@ -407,15 +443,13 @@ export async function startGame(settings, audio, session) {
       candidates.map(b => (b ? { center: b.mesh.position, prevCenter: b.prev, radius: HIT_RADIUS } : null)));
   }
 
-  function returnBall(b) {
-    b.mode = 'returning';
-    b.velocity.set((Math.random() - 0.5) * 1.5, 2.5, -10);
-    burst(b.mesh.position);
-  }
-
-  function dropBall(b) {
-    b.mode = 'dropping';
-    b.velocity.set(0, 0, 1);
+  // The ball bounces off the racket face: its direction follows how the
+  // racket is held and swung. ballVel: the ball's velocity before the hit.
+  function hitBall(b, swing, ballVel, correct) {
+    b.mode = 'flying';
+    b.flyUntil = audio.ctx.currentTime + FLY_SECONDS;
+    b.velocity.copy(bounceVelocity(ballVel, swing.velocity, swing.normal));
+    if (correct) burst(b.mesh.position);
   }
 
   // --- per frame ------------------------------------------------------------------------
@@ -445,13 +479,9 @@ export async function startGame(settings, audio, session) {
         (b.mode === 'incoming' && b.mesh.position.z >= HITTABLE_FROM_Z ? b : null)));
       if (i >= 0) {
         current.decided = true;
-        if (round.answer(current.task.id, balls[i].value)) {
-          returnBall(balls[i]);
-          audio.sfx('hit');
-        } else {
-          dropBall(balls[i]);
-          audio.sfx('wrong');
-        }
+        const correct = round.answer(current.task.id, balls[i].value);
+        hitBall(balls[i], swing, new THREE.Vector3(0, 0, SPEED), correct);
+        audio.sfx(correct ? 'hit' : 'wrong');
         board.draw({ main: current.task.text, footer: `Punkte: ${round.score()}` });
       }
     }
@@ -481,11 +511,11 @@ export async function startGame(settings, audio, session) {
     const { correct, solution } = practice.answer(balls[i].value);
     for (const b of balls) if (b.mode === 'waiting' && b !== balls[i]) hideBall(b);
     if (correct) {
-      returnBall(balls[i]);
+      hitBall(balls[i], swing, new THREE.Vector3(), true);
       audio.sfx('hit');
       nextPractice(now + 1.5);
     } else {
-      dropBall(balls[i]);
+      hitBall(balls[i], swing, new THREE.Vector3(), false);
       audio.sfx('wrong');
       board.draw({ title: 'Die Lösung ist', main: `${practiceItem.task.text} = ${formatNumber(solution)}` });
       const end = audio.say([SOLUTION_KEY, ...numberKeys(solution)], now + 0.4);
@@ -501,12 +531,19 @@ export async function startGame(settings, audio, session) {
     if (i === 1) { audio.sfx('pop'); session.end(); }
   }
 
-  function updateFlyingBalls(dt) {
+  function updateFlyingBalls(now, dt) {
     for (const b of balls) {
-      if (b.mode !== 'returning' && b.mode !== 'dropping') continue;
-      if (b.mode === 'dropping') b.velocity.y -= 9.8 * dt;
+      if (b.mode !== 'flying') continue;
+      b.velocity.y -= 9.8 * dt;
       b.mesh.position.addScaledVector(b.velocity, dt);
-      if (b.mesh.position.y < -0.5 || b.mesh.position.z < START_Z - 4) hideBall(b);
+      // Bounce on the ground, losing some speed.
+      if (b.mesh.position.y < BALL_RADIUS && b.velocity.y < 0) {
+        b.mesh.position.y = BALL_RADIUS;
+        b.velocity.y *= -0.6;
+        b.velocity.x *= 0.8;
+        b.velocity.z *= 0.8;
+      }
+      if (now > b.flyUntil) hideBall(b);
     }
   }
 
@@ -529,13 +566,13 @@ export async function startGame(settings, audio, session) {
       }
 
       for (const b of balls) b.prev.copy(b.mesh.position);
-      const swing = racketSwing();
+      const swing = racketSwing(dt);
       if (phase === 'wait') {
         if (now > startedAt + SETTLE_SECONDS) startRound();
       } else if (phase === 'round') updateRound(now, swing);
       else if (phase === 'practice') updatePractice(now, swing);
       else updateEnd(now, swing);
-      updateFlyingBalls(dt);
+      updateFlyingBalls(now, dt);
 
       if (ring.visible) {
         const t = now - ringStart;
