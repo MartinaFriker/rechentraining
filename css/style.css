@@ -50,12 +50,18 @@ body {
 .deco { position: fixed; z-index: 0; pointer-events: none; filter: drop-shadow(0 10px 14px rgba(0,0,0,.25)); }
 .racket { width: clamp(90px, 13vw, 170px); top: 18px; right: clamp(-10px, 2vw, 40px); transform: rotate(28deg); animation: swing 5s ease-in-out infinite; transform-origin: 50% 90%; }
 .ball { width: clamp(46px, 6vw, 80px); }
-.ball-a { left: clamp(8px, 3vw, 48px); bottom: clamp(30px, 10vh, 120px); animation: bounce 1.6s cubic-bezier(.3,0,.5,1) infinite alternate; }
-.ball-b { left: clamp(70px, 10vw, 150px); bottom: clamp(16px, 4vh, 40px); width: clamp(30px, 4vw, 52px); animation: bounce 1.2s .3s cubic-bezier(.3,0,.5,1) infinite alternate; }
-.ball-c { right: clamp(14px, 5vw, 80px); bottom: clamp(60px, 16vh, 190px); width: clamp(36px, 5vw, 64px); animation: float 4s ease-in-out infinite; }
+.ball-a { --h: 90px; left: clamp(8px, 3vw, 48px); bottom: clamp(30px, 10vh, 120px); animation: bounce 1.05s infinite; }
+.ball-b { --h: 45px; left: clamp(70px, 10vw, 150px); bottom: clamp(16px, 4vh, 40px); width: clamp(30px, 4vw, 52px); animation: bounce .75s .2s infinite; }
+.ball-c { --h: 70px; right: clamp(14px, 5vw, 80px); bottom: clamp(60px, 16vh, 190px); width: clamp(36px, 5vw, 64px); animation: bounce .95s .45s infinite; }
 
-@keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-46px) rotate(120deg); } }
-@keyframes float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-18px) rotate(-30deg); } }
+/* A real bounce: slowing down on the way up, speeding up on the way down
+   (the two curves together approximate a parabola), no spinning. */
+@keyframes bounce {
+  0% { transform: translateY(0); animation-timing-function: cubic-bezier(.33, .66, .66, 1); }
+  50% { transform: translateY(calc(-1 * var(--h))); animation-timing-function: cubic-bezier(.33, 0, .66, .33); }
+  100% { transform: translateY(0); }
+}
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 @keyframes swing { 0%, 100% { transform: rotate(28deg); } 50% { transform: rotate(16deg); } }
 @keyframes pulse { 0%, 100% { box-shadow: 0 8px 0 #9fb51f, 0 0 0 0 rgba(217,240,74,.6); } 50% { box-shadow: 0 8px 0 #9fb51f, 0 0 0 14px rgba(217,240,74,0); } }
 @keyframes pop-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
