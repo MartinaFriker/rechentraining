@@ -13,17 +13,28 @@ export async function buildRacket(handedness = 'right') {
   along(new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.2, 12),
     new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 })), -0.03);
   along(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.015, 12), frameMat), 0.075);
-  along(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.12, 8), frameMat), -0.19);
+  // Throat: two arms in a V from the handle to the head, like a real racket.
+  for (const side of [1, -1]) {
+    const from = new THREE.Vector3(0, 0, -0.13);
+    const to = new THREE.Vector3(0, side * 0.055, -0.266);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, from.distanceTo(to), 8), frameMat);
+    arm.position.copy(from).add(to).multiplyScalar(0.5);
+    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+    group.add(arm);
+  }
 
+  // Oval head, longer along the handle (local X of the ring becomes -Z after the turn).
   const head = new THREE.Group();
-  head.position.z = -0.4;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, 8, 32), frameMat);
-  rim.scale.set(1, 1.25, 1);
+  head.position.z = -0.415;
+  const oval = [1.4, 1, 1];
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.011, 8, 40), frameMat);
+  rim.scale.set(...oval);
   rim.rotation.y = Math.PI / 2; // strings face sideways (along X), like a forehand
   head.add(rim);
-  const strings = new THREE.Mesh(new THREE.CircleGeometry(0.125, 24),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
-  strings.scale.set(1, 1.25, 1);
+  const strings = new THREE.Mesh(new THREE.CircleGeometry(0.117, 40), new THREE.MeshBasicMaterial({
+    map: stringTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  strings.scale.set(...oval);
   strings.rotation.y = Math.PI / 2;
   head.add(strings);
   group.add(head);
@@ -36,6 +47,25 @@ export async function buildRacket(handedness = 'right') {
     group.add(buildGlove());
   }
   return { group, head };
+}
+
+// String bed: a grid of main and cross strings on a transparent background.
+function stringTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,0.08)';
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(255,255,255,0.9)';
+  g.lineWidth = 3;
+  for (let i = 8; i < 256; i += 16) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
+    g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
 }
 
 // How the hand sits on the handle (tuned with hand-test.html).
