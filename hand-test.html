@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hand-Test</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+} }
+</script>
+<style>body{margin:0;background:#cde}canvas{display:block}</style>
+</head>
+<body>
+<!-- Development page: shows the posed hand on the racket from several sides. -->
+<script type="module">
+import * as THREE from 'three';
+import { buildRacket } from './js/xr/racket.js';
+const params = new URLSearchParams(location.search);
+const hand = params.get('hand') || 'right';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xccddee);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x667788, 2.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(1, 2, 1); scene.add(sun);
+const racket = await buildRacket(hand);
+scene.add(racket.group);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 10);
+window.racket = racket; window.THREE = THREE;
+window.view = (x, y, z) => { camera.position.set(x, y, z); camera.lookAt(0, 0, -0.05); renderer.render(scene, camera); };
+window.view(...(params.get('cam') || '0.35,0.15,0.25').split(',').map(Number));
+window.ready = true;
+</script>
+</body>
+</html>

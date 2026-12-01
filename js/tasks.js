@@ -43,6 +43,7 @@ export function difficulty(task, settings) {
     if (range <= 10) return 1;
     return Math.min(5, 1 + crossings(a, b, op).size + (range >= 100 ? 1 : 0) + (range >= 1000 ? 1 : 0));
   }
+  if (op === 'mul' && settings.mulRows?.length) return 1; // single times table rows
   const [d1, d2] = op === 'mul' ? settings.mulDigits : settings.divDigits;
   return Math.min(5, d1 + d2 - 1);
 }
@@ -84,6 +85,12 @@ function makeTask(id, op, a, b, settings) {
 export function generateTask(settings, rng, id) {
   const op = settings.ops[Math.floor(rng() * settings.ops.length)];
 
+  if (op === 'mul' && settings.mulRows?.length) {
+    // Times table rows: one factor is a chosen row, the other 0..10, in either order.
+    const row = settings.mulRows[Math.floor(rng() * settings.mulRows.length)];
+    const other = randInt(rng, 0, 10);
+    return rng() < 0.5 ? makeTask(id, op, other, row, settings) : makeTask(id, op, row, other, settings);
+  }
   if (op === 'mul') {
     const [d1, d2] = settings.mulDigits;
     return makeTask(id, op, fromDigits(rng, d1), fromDigits(rng, d2), settings);

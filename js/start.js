@@ -20,6 +20,7 @@ function fillForm(s) {
   form.elements.mix.checked = s.mixNoCarry;
   form.elements.mul1.value = String(s.mulDigits[0]);
   form.elements.mul2.value = String(s.mulDigits[1]);
+  for (const el of form.elements.rows) el.checked = s.mulRows.includes(Number(el.value));
   form.elements.div1.value = String(s.divDigits[0]);
   form.elements.div2.value = String(s.divDigits[1]);
   form.elements.tempo.value = s.tempo;
@@ -37,6 +38,7 @@ function readForm() {
   p.set('carry', [...form.elements.carry].filter(e => e.checked).map(e => codes[e.value]).join(','));
   if (form.elements.mix.checked) p.set('mix', '1');
   p.set('mul', form.elements.mul1.value + 'x' + form.elements.mul2.value);
+  p.set('rows', [...form.elements.rows].filter(e => e.checked).map(e => e.value).join(','));
   p.set('div', form.elements.div1.value + 'x' + form.elements.div2.value);
   p.set('tempo', form.elements.tempo.value);
   p.set('hand', form.elements.hand.value);
@@ -50,6 +52,7 @@ function readForm() {
 function updateVisibility(s) {
   document.getElementById('sec-addsub').hidden = !(s.ops.includes('add') || s.ops.includes('sub'));
   document.getElementById('sec-mul').hidden = !s.ops.includes('mul');
+  document.getElementById('mul-digits').hidden = s.mulRows.length > 0;
   document.getElementById('sec-div').hidden = !s.ops.includes('div');
   const places = carryPlaces(s.range);
   document.getElementById('carry-box').hidden = places.length === 0;
@@ -71,7 +74,10 @@ function describe(s) {
     else if (carryPlaces(s.range).length) t += ', ohne Übergang';
     parts.push(t);
   }
-  if (s.ops.includes('mul')) parts.push('Mal: ' + DIGITS(s.mulDigits[0]) + ' · ' + DIGITS(s.mulDigits[1]));
+  if (s.ops.includes('mul')) {
+    parts.push(s.mulRows.length ? s.mulRows.join('er-, ') + 'er-Reihe'
+      : 'Mal: ' + DIGITS(s.mulDigits[0]) + ' · ' + DIGITS(s.mulDigits[1]));
+  }
   if (s.ops.includes('div')) parts.push('Geteilt: Teiler ' + DIGITS(s.divDigits[0]) + ', Resultat ' + DIGITS(s.divDigits[1]));
   parts.push('Tempo ' + s.tempo);
   if (s.music === 0) parts.push('ohne Musik');

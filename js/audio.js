@@ -170,6 +170,9 @@ export function createAudio(levels = { music: 2, sounds: 2 }) {
       tone(220, t, 0.25, 'square', 0.12, 160);
     } else if (name === 'miss') {
       tone(330, t, 0.2, 'sine', 0.15, 250);
+    } else if (name === 'burst') {
+      tone(180, t, 0.18, 'triangle', 0.25, 90);
+      tone(900, t, 0.06, 'square', 0.06, 300);
     } else if (name === 'pop') {
       tone(500, t, 0.08, 'sine', 0.3, 900);
     }

@@ -2,7 +2,7 @@
 
 A mental-arithmetic game for the Meta Quest 3 (WebXR, runs in the Quest browser). The task appears on a board and is read aloud. Three balls with numbers arrive on a steady beat, and the child hits the correct one back with a tennis racket.
 
-- Correct = 1 point. A wrong ball or a miss = no point and no deduction. You cannot lose.
+- Correct = 1 point: the ball turns green and flies off the racket. A wrong ball turns red, drops straight down and bursts. A miss = no point; there are no deductions, you cannot lose.
 - Harder tasks get more beats of thinking time. The base tempo is *langsam / mittel / schnell*.
 - After the song (2 minutes) comes a practice round with the wrong tasks. There is no music and no time pressure, and the balls wait. A second mistake shows and says the solution.
 - At the end: points, plus a list of the wrong tasks with their results. Buttons *Nochmals* and *Zurück zur Auswahl* (touch them with the racket).
@@ -16,7 +16,7 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
 2. Pick a ready-made level, or open *Eigene Übung einstellen*:
    - **Rechenarten:** Plus, Minus, Mal, Geteilt (mixed when several are ticked).
    - **Plus/Minus:** number range 0–5 … 0–10'000, and carrying/borrowing per place (Zehner, Hunderter, Tausender). Unticked places never carry. With ticked places, every task carries in at least one of them. *auch Rechnungen ohne Übergang mischen* adds about a third of tasks without any carrying.
-   - **Mal:** digits of both factors (1 digit = 0–10, as in the small times table).
+   - **Mal:** single times table rows (e.g. only the 7er-Reihe: one factor is 7, the other 0–10), or the digits of both factors (1 digit = 0–10, as in the small times table).
    - **Geteilt:** digits of the divisor (1 digit = 1–10) and of the result (1 digit = 0–10). The division always comes out even.
    - **Tempo** (more or less thinking time) and the **hand** that holds the racket.
    - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
@@ -28,7 +28,7 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
 
 `?ops=add,sub&range=1000&carry=t,h&mix=1&mul=1x1&div=1x1&tempo=langsam&hand=right&music=2&sounds=2`
 
-`carry`: `t` tens, `h` hundreds, `k` thousands. `mul`/`div`: digits as `AxB`. Invalid values fall back to the defaults.
+`carry`: `t` tens, `h` hundreds, `k` thousands. `mul`/`div`: digits as `AxB`. `rows=3,7`: times table rows (overrides `mul`). Invalid values fall back to the defaults.
 
 ### As an app on the Quest
 
@@ -59,6 +59,8 @@ No build step. Serve the folder with any static server, for example `python3 -m 
 | `js/audio.js` | Generated music, sound effects, voice playback |
 | `js/start.js`, `index.html`, `css/style.css` | Start page |
 | `js/xr/game.js`, `js/xr/hit.js`, `js/xr/emulate.js` | VR scene, hit detection, emulator |
+| `js/xr/racket.js`, `js/xr/hand.js` | Racket and the hand holding it (fist posed from the joints) |
+| `hand-test.html` | Development page: the posed hand from several sides (`?hand=left`) |
 | `assets/voice/` | 126 voice snippets (generated) |
 
 The pure modules (`settings`, `tasks`, `distractors`, `round`, `numberwords`, `xr/hit`) have no browser dependencies and are meant to be ported to a later Unity version.
@@ -84,3 +86,7 @@ cd ../.. && tools/make-voice.sh
 - **Sound effects** are generated in code (Web Audio).
 
 A hit ball bounces off the racket face, so its direction follows how the racket is held and swung (`bounceVelocity` in `js/xr/hit.js`).
+
+## Hand model
+
+The hand is the *generic-hand* model of the [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles) (MIT License, © 2019 Amazon), loaded from jsDelivr. Its joints are separate bones, so `js/xr/hand.js` places them along a curl around the handle. If it cannot be loaded, a simple glove is shown instead.

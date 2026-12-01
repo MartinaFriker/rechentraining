@@ -3,10 +3,19 @@
 // version (old caches are deleted then).
 import { SNIPPET_TEXTS } from './js/numberwords.js';
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const APP_CACHE = 'rechentraining-app-' + VERSION;
 const LIB_CACHE = 'rechentraining-libs';
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
+const THREE = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
+const HANDS = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0.20/dist/profiles/generic-hand/';
+// Libraries and models from the CDN, cached for offline play.
+const LIB_FILES = [
+  THREE + 'build/three.module.min.js',
+  THREE + 'examples/jsm/loaders/GLTFLoader.js',
+  THREE + 'examples/jsm/utils/BufferGeometryUtils.js',
+  HANDS + 'left.glb',
+  HANDS + 'right.glb',
+];
 
 const APP_FILES = [
   './',
@@ -22,6 +31,8 @@ const APP_FILES = [
   'js/audio.js',
   'js/xr/game.js',
   'js/xr/hit.js',
+  'js/xr/hand.js',
+  'js/xr/racket.js',
   'js/xr/emulate.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
@@ -35,8 +46,9 @@ self.addEventListener('install', event => {
     const app = await caches.open(APP_CACHE);
     await app.addAll(APP_FILES.map(u => new Request(u, { cache: 'reload' })));
     const libs = await caches.open(LIB_CACHE);
-    if (!(await libs.match(THREE_URL))) {
-      try { await libs.add(THREE_URL); } catch { /* offline during install: cached on first play */ }
+    for (const url of LIB_FILES) {
+      if (await libs.match(url)) continue;
+      try { await libs.add(url); } catch { /* offline during install: cached on first play */ }
     }
     await self.skipWaiting();
   })());

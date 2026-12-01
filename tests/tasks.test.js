@@ -125,3 +125,15 @@ test('tasks touching the range limit occur (review I2)', () => {
   const t100 = new Set(many(withS({ ops: ['add', 'sub'], range: 100 }), 20000, 9).map(t => t.text));
   assert.ok(t100.has('50 + 50') || t100.has('30 + 70') || t100.has('100 − 30'), 'tasks reaching 100 missing');
 });
+
+test('times table rows: one factor is a chosen row, the other 0 to 10', () => {
+  const ts = many(withS({ ops: ['mul'], mulRows: [7], mulDigits: [3, 3] }), 500);
+  for (const t of ts) {
+    assert.ok((t.a === 7 && t.b >= 0 && t.b <= 10) || (t.b === 7 && t.a >= 0 && t.a <= 10), t.text);
+    assert.equal(t.answer, t.a * t.b);
+    assert.equal(t.difficulty, 1);
+  }
+  assert.ok(ts.some(t => t.a === 7) && ts.some(t => t.b === 7 && t.a !== 7), 'both orders occur');
+  const two = new Set(many(withS({ ops: ['mul'], mulRows: [3, 4] }), 500).map(t => (t.a === 3 || t.b === 3 ? 3 : 4)));
+  assert.deepEqual([...two].sort(), [3, 4]);
+});

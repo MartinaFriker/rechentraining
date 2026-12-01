@@ -1,7 +1,8 @@
 // The VR game: tennis court, racket, numbered balls, task board.
 // Timing is driven by the audio clock (audio.ctx.currentTime), so balls
 // arrive exactly on the beat of the generated music.
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
+import * as THREE from 'three'; // see the import map in index.html
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   BPM, FLIGHT_SECONDS, BALL_RADIUS, RACKET_RADIUS, LANE_X, ARRIVE_Z, BALL_DROP_BELOW_HEAD,
 } from '../config.js';
@@ -9,6 +10,7 @@ import { createRound, createPractice } from '../round.js';
 import { taskKeys, numberKeys, SOLUTION_KEY } from '../numberwords.js';
 import { formatNumber } from '../tasks.js';
 import { pickHit, bounceVelocity } from './hit.js';
+import { buildRacket } from './racket.js';
 
 const START_Z = ARRIVE_Z - 8; // where balls appear
 const SPEED = (ARRIVE_Z - START_Z) / FLIGHT_SECONDS; // metres per second towards the player
@@ -19,6 +21,9 @@ const BUTTON_RADIUS = 0.16;
 const SETTLE_SECONDS = 0.6; // wait for a stable head pose before the first round
 const ARM_SECONDS = 0.8; // practice balls and end buttons react only after this delay
 const FLY_SECONDS = 2; // a hit ball is removed after this time
+const BALL_COLOR = 0xd8e84a;
+const GOOD_COLOR = 0x3fcf5e;
+const BAD_COLOR = 0xe5533d;
 
 // ---------------------------------------------------------------------------
 // Canvas helpers
@@ -117,63 +122,6 @@ function buildEnvironment(scene) {
   }
 }
 
-// The racket is held like in a real handshake grip: the handle runs along the
-// grip space's -Z axis (the axis of a held rod) through the fist at the origin.
-function buildRacket() {
-  const group = new THREE.Group();
-  const frameMat = new THREE.MeshStandardMaterial({ color: 0xe24a3b, roughness: 0.5 });
-  const along = (mesh, z) => { mesh.rotation.x = Math.PI / 2; mesh.position.z = z; group.add(mesh); };
-
-  // Handle from z +0.07 (butt end just behind the fist) to z -0.13.
-  along(new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 0.2, 12),
-    new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 })), -0.03);
-  along(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.015, 12), frameMat), 0.075);
-  along(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.12, 8), frameMat), -0.19);
-
-  const head = new THREE.Group();
-  head.position.z = -0.4;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.012, 8, 32), frameMat);
-  rim.scale.set(1, 1.25, 1);
-  rim.rotation.y = Math.PI / 2; // strings face sideways (along X), like a forehand
-  head.add(rim);
-  const strings = new THREE.Mesh(new THREE.CircleGeometry(0.125, 24),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
-  strings.scale.set(1, 1.25, 1);
-  strings.rotation.y = Math.PI / 2;
-  head.add(strings);
-  group.add(head);
-
-  group.add(buildGlove());
-  return { group, head };
-}
-
-// A simple cartoon glove closed around the handle (same for both hands).
-function buildGlove() {
-  const glove = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.8 });
-  const fist = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
-  fist.scale.set(0.04, 0.045, 0.055);
-  glove.add(fist);
-  // Four fingers wrapped around the handle.
-  for (const z of [-0.036, -0.012, 0.012, 0.036]) {
-    const finger = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.012, 8, 20), mat);
-    finger.position.z = z;
-    glove.add(finger);
-  }
-  // Thumb lying on top of the handle.
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.04, 4, 8), mat);
-  thumb.rotation.x = Math.PI / 2;
-  thumb.position.set(0, 0.035, -0.03);
-  glove.add(thumb);
-  // Cuff towards the wrist.
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.04, 16), mat);
-  cuff.rotation.x = Math.PI / 2;
-  cuff.position.z = 0.075;
-  cuff.position.y = -0.005;
-  glove.add(cuff);
-  return glove;
-}
-
 function buildBoard(scene) {
   const canvas = makeCanvas(1024, 512);
   const tex = canvasTexture(canvas);
@@ -269,7 +217,7 @@ export async function startGame(settings, audio, session) {
   let havePrev = false;
 
   // --- racket on the chosen hand --------------------------------------------
-  const racket = buildRacket();
+  const racket = await buildRacket(settings.hand);
   const grips = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
   const handedness = [null, null];
   let racketGrip = null;
@@ -288,10 +236,10 @@ export async function startGame(settings, audio, session) {
 
   // --- balls ---------------------------------------------------------------------
   const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 16);
-  const ballMat = new THREE.MeshStandardMaterial({ color: 0xd8e84a, roughness: 0.8 });
-  // mode: idle | incoming | waiting (practice) | flying (after a hit)
+  // mode: idle | incoming | waiting (practice) | flying (correct hit) | falling (wrong hit)
   const balls = LANE_X.map(() => {
-    const mesh = new THREE.Mesh(ballGeo, ballMat);
+    // Own material per ball, so a hit ball can change colour.
+    const mesh = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({ color: BALL_COLOR, roughness: 0.8 }));
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }));
     label.position.set(0, BALL_RADIUS + 0.1, 0);
     label.renderOrder = 2;
@@ -303,6 +251,8 @@ export async function startGame(settings, audio, session) {
 
   function setBallValue(ball, value) {
     ball.value = value;
+    ball.mesh.material.color.setHex(BALL_COLOR);
+    ball.mesh.material.emissive.setHex(0x000000);
     if (ball.label.material.map) ball.label.material.map.dispose();
     ball.label.material.map = numberTexture(value);
     ball.label.material.needsUpdate = true;
@@ -315,9 +265,9 @@ export async function startGame(settings, audio, session) {
     b.mesh.visible = false;
   }
 
-  // Expanding ring when a ball is hit correctly.
+  // Expanding green ring when a ball is hit correctly.
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.1, 0.14, 32),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ color: GOOD_COLOR, transparent: true, side: THREE.DoubleSide }));
   ring.visible = false;
   scene.add(ring);
   let ringStart = -1;
@@ -326,6 +276,39 @@ export async function startGame(settings, audio, session) {
     ring.lookAt(renderer.xr.getCamera().position);
     ringStart = audio.ctx.currentTime;
     ring.visible = true;
+  }
+
+  // Pieces of a burst ball (wrong answer).
+  const pieceGeo = new THREE.SphereGeometry(0.035, 8, 6);
+  const pieces = Array.from({ length: 12 }, () => {
+    const mesh = new THREE.Mesh(pieceGeo, new THREE.MeshStandardMaterial({ color: BAD_COLOR, roughness: 0.8, transparent: true }));
+    mesh.visible = false;
+    scene.add(mesh);
+    return { mesh, velocity: new THREE.Vector3() };
+  });
+  let burstStart = -1;
+  function burstBall(position) {
+    burstStart = audio.ctx.currentTime;
+    pieces.forEach((p, i) => {
+      const angle = (i / pieces.length) * Math.PI * 2;
+      p.mesh.position.copy(position);
+      p.mesh.scale.setScalar(1);
+      p.mesh.material.opacity = 1;
+      p.velocity.set(Math.cos(angle) * 1.6, 1.5 + Math.random() * 1.5, Math.sin(angle) * 1.6);
+      p.mesh.visible = true;
+    });
+  }
+  function updatePieces(now, dt) {
+    if (burstStart < 0) return;
+    const t = now - burstStart;
+    for (const p of pieces) {
+      p.velocity.y -= 9.8 * dt;
+      p.mesh.position.addScaledVector(p.velocity, dt);
+      if (p.mesh.position.y < 0.035) { p.mesh.position.y = 0.035; p.velocity.set(0, 0, 0); }
+      p.mesh.material.opacity = Math.max(0, 1 - t / 0.9);
+      p.mesh.visible = t < 0.9;
+    }
+    if (t >= 0.9) burstStart = -1;
   }
 
   // --- layout relative to the player's head height ---------------------------------
@@ -445,11 +428,21 @@ export async function startGame(settings, audio, session) {
 
   // The ball bounces off the racket face: its direction follows how the
   // racket is held and swung. ballVel: the ball's velocity before the hit.
+  // A wrong ball turns red, is not hit away, falls straight down and bursts.
   function hitBall(b, swing, ballVel, correct) {
-    b.mode = 'flying';
-    b.flyUntil = audio.ctx.currentTime + FLY_SECONDS;
-    b.velocity.copy(bounceVelocity(ballVel, swing.velocity, swing.normal));
-    if (correct) burst(b.mesh.position);
+    if (correct) {
+      b.mode = 'flying';
+      b.flyUntil = audio.ctx.currentTime + FLY_SECONDS;
+      b.velocity.copy(bounceVelocity(ballVel, swing.velocity, swing.normal));
+      b.mesh.material.color.setHex(GOOD_COLOR);
+      b.mesh.material.emissive.setHex(0x1a5a2a);
+      burst(b.mesh.position);
+    } else {
+      b.mode = 'falling';
+      b.velocity.set(0, 0, 0);
+      b.mesh.material.color.setHex(BAD_COLOR);
+      b.mesh.material.emissive.setHex(0x5a1a12);
+    }
   }
 
   // --- per frame ------------------------------------------------------------------------
@@ -533,6 +526,16 @@ export async function startGame(settings, audio, session) {
 
   function updateFlyingBalls(now, dt) {
     for (const b of balls) {
+      if (b.mode === 'falling') {
+        b.velocity.y -= 9.8 * dt;
+        b.mesh.position.addScaledVector(b.velocity, dt);
+        if (b.mesh.position.y <= BALL_RADIUS) {
+          burstBall(b.mesh.position);
+          audio.sfx('burst');
+          hideBall(b);
+        }
+        continue;
+      }
       if (b.mode !== 'flying') continue;
       b.velocity.y -= 9.8 * dt;
       b.mesh.position.addScaledVector(b.velocity, dt);
@@ -573,6 +576,7 @@ export async function startGame(settings, audio, session) {
       else if (phase === 'practice') updatePractice(now, swing);
       else updateEnd(now, swing);
       updateFlyingBalls(now, dt);
+      updatePieces(now, dt);
 
       if (ring.visible) {
         const t = now - ringStart;

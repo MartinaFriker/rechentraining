@@ -6,6 +6,12 @@
 <title>Rechentraining – Tennis</title>
 <meta name="theme-color" content="#1d6b5a">
 <link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+} }
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 </head>
@@ -59,12 +65,27 @@
 
       <fieldset id="sec-mul">
         <legend>Mal</legend>
+        <p class="hint">Einzelne Reihen üben (z. B. nur die 7er-Reihe). Nichts gewählt = Zahlen nach Stellen.</p>
+        <div class="chips">
+          <label><input type="checkbox" name="rows" value="1"><span>1er</span></label>
+          <label><input type="checkbox" name="rows" value="2"><span>2er</span></label>
+          <label><input type="checkbox" name="rows" value="3"><span>3er</span></label>
+          <label><input type="checkbox" name="rows" value="4"><span>4er</span></label>
+          <label><input type="checkbox" name="rows" value="5"><span>5er</span></label>
+          <label><input type="checkbox" name="rows" value="6"><span>6er</span></label>
+          <label><input type="checkbox" name="rows" value="7"><span>7er</span></label>
+          <label><input type="checkbox" name="rows" value="8"><span>8er</span></label>
+          <label><input type="checkbox" name="rows" value="9"><span>9er</span></label>
+          <label><input type="checkbox" name="rows" value="10"><span>10er</span></label>
+        </div>
+        <div id="mul-digits">
         <label class="row">Erste Zahl
           <select name="mul1"><option value="1">1 Stelle (0–10)</option><option value="2">2 Stellen</option><option value="3">3 Stellen</option></select>
         </label>
         <label class="row">Zweite Zahl
           <select name="mul2"><option value="1">1 Stelle (0–10)</option><option value="2">2 Stellen</option><option value="3">3 Stellen</option></select>
         </label>
+        </div>
       </fieldset>
 
       <fieldset id="sec-div">

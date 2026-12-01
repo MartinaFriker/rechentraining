@@ -7,7 +7,7 @@ test('defaults', () => {
     ops: ['add'], range: 10,
     carry: { tens: false, hundreds: false, thousands: false },
     mixNoCarry: false, mulDigits: [1, 1], divDigits: [1, 1],
-    tempo: 'langsam', hand: 'right', music: 2, sounds: 2,
+    tempo: 'langsam', hand: 'right', music: 2, sounds: 2, mulRows: [],
   });
   assert.deepEqual(parseSettings(''), DEFAULTS);
 });
@@ -23,6 +23,8 @@ test('url format', () => {
     carry: { tens: true, hundreds: true, thousands: false }, mixNoCarry: true };
   assert.equal(serializeSettings(s),
     'ops=add,sub&range=1000&carry=t,h&mix=1&mul=1x1&div=1x1&tempo=langsam&hand=right&music=2&sounds=2');
+  assert.equal(serializeSettings({ ...DEFAULTS, ops: ['mul'], mulRows: [7, 3] }),
+    'ops=mul&range=10&mul=1x1&rows=3,7&div=1x1&tempo=langsam&hand=right&music=2&sounds=2');
 });
 
 test('leading question mark accepted', () => {
@@ -71,5 +73,13 @@ test('music and sound volume', () => {
   const s = parseSettings('music=0&sounds=3');
   assert.equal(s.music, 0);
   assert.equal(s.sounds, 3);
+  assert.deepEqual(parseSettings(serializeSettings(s)), s);
+});
+
+test('times table rows', () => {
+  assert.deepEqual(parseSettings('rows=7').mulRows, [7]);
+  assert.deepEqual(parseSettings('rows=10,3,3,x,0,11').mulRows, [3, 10]);
+  assert.deepEqual(parseSettings('rows=').mulRows, []);
+  const s = parseSettings('ops=mul&rows=4,6');
   assert.deepEqual(parseSettings(serializeSettings(s)), s);
 });

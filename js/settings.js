@@ -13,6 +13,7 @@ export const DEFAULTS = Object.freeze({
   carry: { tens: false, hundreds: false, thousands: false },
   mixNoCarry: false,
   mulDigits: [1, 1],
+  mulRows: [], // times table rows (1..10); empty = use mulDigits
   divDigits: [1, 1],
   tempo: 'langsam',
   hand: 'right',
@@ -71,6 +72,8 @@ export function parseSettings(search) {
 
   s.mixNoCarry = p.get('mix') === '1';
   s.mulDigits = parseDigits(p.get('mul'), DEFAULTS.mulDigits);
+  s.mulRows = [...new Set((p.get('rows') || '').split(',').map(Number))]
+    .filter(n => Number.isInteger(n) && n >= 1 && n <= 10).sort((a, b) => a - b);
   s.divDigits = parseDigits(p.get('div'), DEFAULTS.divDigits);
   if (TEMPOS.includes(p.get('tempo'))) s.tempo = p.get('tempo');
   if (HANDS.includes(p.get('hand'))) s.hand = p.get('hand');
@@ -89,7 +92,9 @@ export function serializeSettings(s) {
   ];
   if (carry.length) parts.push('carry=' + carry.join(','));
   if (s.mixNoCarry) parts.push('mix=1');
-  parts.push('mul=' + s.mulDigits.join('x'), 'div=' + s.divDigits.join('x'),
+  parts.push('mul=' + s.mulDigits.join('x'));
+  if (s.mulRows.length) parts.push('rows=' + [...s.mulRows].sort((a, b) => a - b).join(','));
+  parts.push('div=' + s.divDigits.join('x'),
     'tempo=' + s.tempo, 'hand=' + s.hand, 'music=' + s.music, 'sounds=' + s.sounds);
   return parts.join('&');
 }
