@@ -66,16 +66,17 @@ const PLACE_NAMES = { tens: 'Zehner', hundreds: 'Hunderter', thousands: 'Tausend
 const DIGITS = d => (d === 1 ? '1 Stelle' : d + ' Stellen');
 
 function describe(s) {
-  const parts = [s.ops.map(o => OP_NAMES[o]).join(', ')];
-  if (s.ops.includes('add') || s.ops.includes('sub')) {
-    let t = 'bis ' + formatNumber(s.range);
+  const parts = [];
+  const addSub = ['add', 'sub'].filter(o => s.ops.includes(o)).map(o => OP_NAMES[o]).join(' und ');
+  if (addSub) {
+    let t = addSub + ' bis ' + formatNumber(s.range);
     const places = carryPlaces(s.range).filter(p => s.carry[p]);
     if (places.length) t += ', Übergang: ' + places.map(p => PLACE_NAMES[p]).join(', ') + (s.mixNoCarry ? ' (gemischt)' : '');
     else if (carryPlaces(s.range).length) t += ', ohne Übergang';
     parts.push(t);
   }
   if (s.ops.includes('mul')) {
-    parts.push(s.mulRows.length ? s.mulRows.join('er-, ') + 'er-Reihe'
+    parts.push(s.mulRows.length ? 'Mal: ' + s.mulRows.join('er-, ') + 'er-Reihe'
       : 'Mal: ' + DIGITS(s.mulDigits[0]) + ' · ' + DIGITS(s.mulDigits[1]));
   }
   if (s.ops.includes('div')) parts.push('Geteilt: Teiler ' + DIGITS(s.divDigits[0]) + ', Resultat ' + DIGITS(s.divDigits[1]));
@@ -107,10 +108,30 @@ function withPersonal(s) {
   return s;
 }
 
+// Symbol and colour of each ready-made level on the start page.
+const PRESET_LOOK = {
+  plus10: ['+', '#ff7a3d'],
+  pm20: ['±', '#2f9bff'],
+  einmaleins: ['·', '#9b5cff'],
+  geteilt: [':', '#ff4f8b'],
+  pm100: ['±', '#18b98a'],
+  pm1000: ['±', '#f2a20c'],
+};
+
 PRESETS.forEach((p, i) => {
   const b = document.createElement('button');
   b.type = 'button';
-  b.textContent = p.label;
+  const [symbol, color] = PRESET_LOOK[p.id] || ['?', '#2f9bff'];
+  b.style.setProperty('--tone', color);
+  const icon = document.createElement('span');
+  icon.className = 'icon';
+  icon.textContent = symbol;
+  if (symbol === '·') icon.classList.add('dot');
+  icon.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  label.className = 'label';
+  label.textContent = p.label;
+  b.append(icon, label);
   b.dataset.index = i;
   b.addEventListener('click', () => apply(withPersonal(structuredClone(p.settings))));
   presetBox.appendChild(b);
