@@ -57,6 +57,10 @@ test('Swiss German texts cover the same snippets in the same order', () => {
   assert.equal(SNIPPET_TEXTS_CH['25'], 'föifezwänzg');
   assert.equal(SNIPPET_TEXTS_CH['27'], 'sibenezwänzg');
   assert.equal(SNIPPET_TEXTS_CH['30'], 'drissg');
+  assert.equal(SNIPPET_TEXTS_CH['5'], 'föif');
+  assert.equal(SNIPPET_TEXTS_CH['15'], 'föfzäh');
+  assert.equal(SNIPPET_TEXTS_CH['50'], 'föfzg');
+  assert.equal(SNIPPET_TEXTS_CH['55'], 'föifeföfzg');
   assert.equal(SNIPPET_TEXTS_CH['84'], 'vierenachtzg');
   assert.equal(SNIPPET_TEXTS_CH['h1'], 'eihundert');
   assert.equal(SNIPPET_TEXTS_CH['t2'], 'zweituusig');

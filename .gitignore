@@ -1,3 +1,4 @@
 tools/.venv/
 tools/models/
 .DS_Store
+tools/aufnahmen/

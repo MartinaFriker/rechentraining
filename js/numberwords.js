@@ -35,8 +35,8 @@ export const SNIPPET_TEXTS = (() => {
 // The same snippets in Swiss German (spelling close to how it is spoken).
 export const SNIPPET_TEXTS_CH = (() => {
   const units = ['null', 'eis', 'zwei', 'drü', 'vier', 'föif', 'sächs', 'sibe', 'acht', 'nüün',
-    'zäh', 'elf', 'zwölf', 'drizäh', 'vierzäh', 'föifzäh', 'sächzäh', 'sibezäh', 'achtzäh', 'nüünzäh'];
-  const tens = ['', '', 'zwänzg', 'drissg', 'vierzg', 'föifzg', 'sächzg', 'sibezg', 'achtzg', 'nüünzg'];
+    'zäh', 'elf', 'zwölf', 'drizäh', 'vierzäh', 'föfzäh', 'sächzäh', 'sibezäh', 'achtzäh', 'nüünzäh'];
+  const tens = ['', '', 'zwänzg', 'drissg', 'vierzg', 'föfzg', 'sächzg', 'sibezg', 'achtzg', 'nüünzg'];
   const joined = ['', 'eine', 'zweie', 'drüe', 'viere', 'föife', 'sächse', 'sibene', 'achte', 'nüüne'];
   const prefix = ['', 'ei', 'zwei', 'drü', 'vier', 'föif', 'sächs', 'sibe', 'acht', 'nüün', 'zäh'];
   const texts = {};
