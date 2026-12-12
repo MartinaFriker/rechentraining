@@ -1,5 +1,7 @@
 # Rechentraining – Tennis
 
+Live: https://diklusion-werkzeugbox.ch/rechentraining/ (copy inside the repository digitaler-werkzeugkasten; after a release run its `tools/update-apps.sh`) and https://martinafriker.github.io/rechentraining/
+
 A mental-arithmetic game for the Meta Quest 3 (WebXR, runs in the Quest browser). The task appears on a board and is read aloud. Three balls with numbers arrive on a steady beat, and the child hits the correct one back with a tennis racket.
 
 It also runs **without a headset** in any recent browser (computer, tablet, phone): the balls are tapped or clicked instead of hit.
@@ -15,7 +17,7 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
 ## Using it
 
 1. Open the page in the Quest browser.
-2. Pick a ready-made level, or open *Eigene Übung einstellen*:
+2. Choose the exercise on the start page:
    - **Rechenarten:** Plus, Minus, Mal, Geteilt (mixed when several are ticked).
    - **Plus/Minus:** number range 0–5 … 0–10'000, and carrying/borrowing per place (Zehner, Hunderter, Tausender). Unticked places never carry. With ticked places, every task carries in at least one of them. *auch Rechnungen ohne Übergang mischen* adds about a third of tasks without any carrying.
    - **Mal:** single times table rows (e.g. only the 7er-Reihe: one factor is 7, the other 0–10), or the digits of both factors (1 digit = 0–10, as in the small times table).
@@ -23,7 +25,6 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
    - **Tempo** (more or less thinking time) and the **hand** that holds the racket.
    - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
    - **Stimme zum Vorlesen:** Hochdeutsch or Schweizerdeutsch, female or male (`voice=tanja`, `christoph`, `leni` or `jan`).
-   Ready-made levels keep the chosen hand, tempo, volumes and voice.
 3. *Link für diese Übung* gives a link for exactly this exercise. Save it as a bookmark in the Quest browser, or create it on a computer and open it on the headset.
 4. *Spielen* starts the game on the page. The buttons at the top left choose how to play (*Im Browser* / *VR-Brille*, the latter preselected on a headset) and switch the music on or off.
 
@@ -60,7 +61,7 @@ No build step. Serve the folder with any static server, for example `python3 -m 
 
 | Path | What |
 |---|---|
-| `js/settings.js` | Settings, presets, link format |
+| `js/settings.js` | Settings, link format |
 | `js/tasks.js` | Task generator with carry control, difficulty, number format |
 | `js/distractors.js` | Plausible wrong answers (typical mistakes) |
 | `js/round.js` | Round timing, scoring, practice |

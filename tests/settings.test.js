@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { VOICES, voiceFor, DEFAULTS, PRESETS, parseSettings, serializeSettings, carryPlaces } from '../js/settings.js';
+import { VOICES, voiceFor, DEFAULTS, parseSettings, serializeSettings, carryPlaces } from '../js/settings.js';
+import { EXAMPLES } from './examples.js';
 
 test('defaults', () => {
   assert.deepEqual(parseSettings(''), {
@@ -13,7 +14,7 @@ test('defaults', () => {
 });
 
 test('round trip', () => {
-  for (const p of PRESETS) {
+  for (const p of EXAMPLES) {
     assert.deepEqual(parseSettings(serializeSettings(p.settings)), p.settings, p.id);
   }
 });
@@ -50,23 +51,6 @@ test('carry places', () => {
 test('carry outside range dropped', () => {
   assert.deepEqual(parseSettings('range=20&carry=t,h,k').carry,
     { tens: true, hundreds: false, thousands: false });
-});
-
-test('presets', () => {
-  assert.deepEqual(PRESETS.map(p => p.id), ['plus10', 'pm20', 'einmaleins', 'geteilt', 'pm100', 'pm1000']);
-  assert.deepEqual(PRESETS.map(p => p.label), ['Plus bis 10', 'Plus/Minus bis 20 mit Übergang',
-    'Einmaleins', 'Geteilt (Einmaleins)', 'Plus/Minus bis 100', 'Plus/Minus bis 1000']);
-  const by = Object.fromEntries(PRESETS.map(p => [p.id, p.settings]));
-  assert.deepEqual(by.plus10.ops, ['add']); assert.equal(by.plus10.range, 10);
-  assert.deepEqual(by.pm20.ops, ['add', 'sub']); assert.equal(by.pm20.range, 20);
-  assert.deepEqual(by.pm20.carry, { tens: true, hundreds: false, thousands: false });
-  assert.equal(by.pm20.mixNoCarry, false);
-  assert.deepEqual(by.einmaleins.ops, ['mul']); assert.deepEqual(by.einmaleins.mulDigits, [1, 1]);
-  assert.deepEqual(by.geteilt.ops, ['div']); assert.deepEqual(by.geteilt.divDigits, [1, 1]);
-  assert.equal(by.pm100.range, 100); assert.equal(by.pm100.carry.tens, true); assert.equal(by.pm100.mixNoCarry, true);
-  assert.equal(by.pm1000.range, 1000);
-  assert.deepEqual(by.pm1000.carry, { tens: true, hundreds: true, thousands: false });
-  assert.equal(by.pm1000.mixNoCarry, true);
 });
 
 test('music and sound volume', () => {

@@ -1,10 +1,9 @@
-// Start page: presets, custom settings form, shareable link, play button.
-import { PRESETS, VOICES, voiceFor, parseSettings, serializeSettings, carryPlaces } from './settings.js';
+// Start page: exercise settings, shareable link, play button.
+import { VOICES, voiceFor, parseSettings, serializeSettings, carryPlaces } from './settings.js';
 import { createAudio, fetchVoice, fetchMusic } from './audio.js';
 import { formatNumber } from './tasks.js';
 
 const form = document.getElementById('form');
-const presetBox = document.getElementById('presets');
 const playButton = document.getElementById('play');
 const musicToggle = document.getElementById('music-toggle');
 const modeButtons = { flat: document.getElementById('mode-flat'), vr: document.getElementById('mode-vr') };
@@ -114,48 +113,9 @@ function apply(s, { fill = true } = {}) {
   document.getElementById('summary').textContent = describe(s);
   musicToggle.setAttribute('aria-pressed', String(s.music > 0));
   musicToggle.querySelector('span').textContent = s.music > 0 ? 'Musik an' : 'Musik aus';
-  for (const b of presetBox.children) {
-    b.classList.toggle('active', serializeSettings(withPersonal(structuredClone(PRESETS[b.dataset.index].settings))) === query);
-  }
 }
 
-// --- presets ------------------------------------------------------------------
-// A preset sets the exercise; hand, tempo, volumes and voice stay as chosen.
-const PERSONAL = ['hand', 'tempo', 'music', 'sounds', 'voice'];
-function withPersonal(s) {
-  for (const key of PERSONAL) s[key] = settings[key];
-  return s;
-}
-
-// Symbol and colour of each ready-made level on the start page.
-const PRESET_LOOK = {
-  plus10: ['+', '#ff7a3d'],
-  pm20: ['±', '#2f9bff'],
-  einmaleins: ['·', '#9b5cff'],
-  geteilt: [':', '#ff4f8b'],
-  pm100: ['±', '#18b98a'],
-  pm1000: ['±', '#f2a20c'],
-};
-
-PRESETS.forEach((p, i) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  const [symbol, color] = PRESET_LOOK[p.id] || ['?', '#2f9bff'];
-  b.style.setProperty('--tone', color);
-  const icon = document.createElement('span');
-  icon.className = 'icon';
-  icon.textContent = symbol;
-  if (symbol === '·') icon.classList.add('dot');
-  icon.setAttribute('aria-hidden', 'true');
-  const label = document.createElement('span');
-  label.className = 'label';
-  label.textContent = p.label;
-  b.append(icon, label);
-  b.dataset.index = i;
-  b.addEventListener('click', () => apply(withPersonal(structuredClone(p.settings))));
-  presetBox.appendChild(b);
-});
-
+// --- form events --------------------------------------------------------------
 form.addEventListener('change', () => {
   // If every operation was unticked, parseSettings falls back to Plus: show that.
   const noneTicked = ![...form.elements.ops].some(e => e.checked);

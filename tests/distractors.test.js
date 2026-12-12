@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { distractors, makeChoices } from '../js/distractors.js';
 import { generateTask } from '../js/tasks.js';
-import { PRESETS } from '../js/settings.js';
+import { EXAMPLES } from './examples.js';
 import { mulberry32 } from '../js/rng.js';
 
 const T = (op, a, b, answer) => ({ id: 0, op, a, b, answer, text: '', difficulty: 1 });
@@ -49,7 +49,7 @@ test('distractors valid for small answers', () => {
 });
 
 test('random tasks from every preset', () => {
-  for (const p of PRESETS) {
+  for (const p of EXAMPLES) {
     const rng = mulberry32(7);
     let inRange = 0, total = 0;
     for (let i = 0; i < 2000; i++) {
@@ -80,7 +80,7 @@ test('makeChoices', () => {
 
 test('answer is not guessable as the middle value', () => {
   for (const id of ['pm100', 'pm1000', 'einmaleins', 'pm20']) {
-    const s = PRESETS.find(p => p.id === id).settings;
+    const s = EXAMPLES.find(p => p.id === id).settings;
     const rng = mulberry32(11);
     let middle = 0, low = 0, high = 0;
     const n = 2000;
@@ -97,8 +97,8 @@ test('answer is not guessable as the middle value', () => {
 });
 
 test('rank of the correct answer is spread per operation (review C1)', () => {
-  const cases = [...PRESETS.map(p => [p.id, p.settings]),
-    ['range5', { ...PRESETS[0].settings, ops: ['add', 'sub'], range: 5 }]];
+  const cases = [...EXAMPLES.map(p => [p.id, p.settings]),
+    ['range5', { ...EXAMPLES[0].settings, ops: ['add', 'sub'], range: 5 }]];
   for (const [id, s] of cases) {
     const rng = mulberry32(21);
     const ranks = {};
@@ -120,7 +120,7 @@ test('rank of the correct answer is spread per operation (review C1)', () => {
 });
 
 test('small range prefers close values over out-of-range ones (review C1)', () => {
-  const s = { ...PRESETS[0].settings, ops: ['add', 'sub'], range: 5 };
+  const s = { ...EXAMPLES[0].settings, ops: ['add', 'sub'], range: 5 };
   const rng = mulberry32(5);
   let out = 0, total = 0;
   for (let i = 0; i < 2000; i++) {

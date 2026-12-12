@@ -53,35 +53,28 @@
   </header>
 
   <section class="card">
-    <h2>Wähle deine Übung</h2>
-    <div id="presets" class="presets"></div>
-  </section>
-
-  <details id="custom" class="card">
-    <summary>Eigene Übung einstellen</summary>
     <form id="form" autocomplete="off">
       <fieldset>
-        <legend>Rechenarten</legend>
-        <div class="chips">
-          <label><input type="checkbox" name="ops" value="add"><span>Plus</span></label>
-          <label><input type="checkbox" name="ops" value="sub"><span>Minus</span></label>
-          <label><input type="checkbox" name="ops" value="mul"><span>Mal</span></label>
-          <label><input type="checkbox" name="ops" value="div"><span>Geteilt</span></label>
+        <legend class="big">Was möchtest du üben?</legend>
+        <div class="ops">
+          <label style="--tone:#ff7a3d"><input type="checkbox" name="ops" value="add"><span><b aria-hidden="true">+</b>Plus</span></label>
+          <label style="--tone:#2f9bff"><input type="checkbox" name="ops" value="sub"><span><b aria-hidden="true">−</b>Minus</span></label>
+          <label style="--tone:#9b5cff"><input type="checkbox" name="ops" value="mul"><span><b aria-hidden="true" class="dot">·</b>Mal</span></label>
+          <label style="--tone:#ff4f8b"><input type="checkbox" name="ops" value="div"><span><b aria-hidden="true">:</b>Geteilt</span></label>
         </div>
       </fieldset>
 
       <fieldset id="sec-addsub">
         <legend>Plus und Minus</legend>
-        <label class="row">Zahlenraum
-          <select name="range">
-            <option value="5">0 bis 5</option>
-            <option value="10">0 bis 10</option>
-            <option value="20">0 bis 20</option>
-            <option value="100">0 bis 100</option>
-            <option value="1000">0 bis 1'000</option>
-            <option value="10000">0 bis 10'000</option>
-          </select>
-        </label>
+        <p class="hint">Zahlenraum</p>
+        <div class="chips">
+          <label><input type="radio" name="range" value="5"><span>bis 5</span></label>
+          <label><input type="radio" name="range" value="10"><span>bis 10</span></label>
+          <label><input type="radio" name="range" value="20"><span>bis 20</span></label>
+          <label><input type="radio" name="range" value="100"><span>bis 100</span></label>
+          <label><input type="radio" name="range" value="1000"><span>bis 1'000</span></label>
+          <label><input type="radio" name="range" value="10000"><span>bis 10'000</span></label>
+        </div>
         <div id="carry-box">
           <p class="hint">Übergang an diesen Stellen (Minus: Entbündeln):</p>
           <div class="chips">
@@ -128,20 +121,14 @@
         </label>
       </fieldset>
 
+      <h2 class="second">So spielst du</h2>
+      <div class="play-options">
       <fieldset>
         <legend>Tempo</legend>
         <div class="chips">
           <label><input type="radio" name="tempo" value="langsam"><span>langsam</span></label>
           <label><input type="radio" name="tempo" value="mittel"><span>mittel</span></label>
           <label><input type="radio" name="tempo" value="schnell"><span>schnell</span></label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Schläger in der Hand (nur mit VR-Brille)</legend>
-        <div class="chips">
-          <label><input type="radio" name="hand" value="right"><span>rechts</span></label>
-          <label><input type="radio" name="hand" value="left"><span>links</span></label>
         </div>
       </fieldset>
 
@@ -169,7 +156,6 @@
 
       <fieldset>
         <legend>Spielgeräusche</legend>
-        <p class="hint">Treffer- und Fehlertöne. Die Stimme, die vorliest, bleibt immer an.</p>
         <div class="chips">
           <label><input type="radio" name="sounds" value="0"><span>aus</span></label>
           <label><input type="radio" name="sounds" value="1"><span>leise</span></label>
@@ -179,6 +165,15 @@
       </fieldset>
 
       <fieldset>
+        <legend>Schläger in der Hand (nur mit VR-Brille)</legend>
+        <div class="chips">
+          <label><input type="radio" name="hand" value="right"><span>rechts</span></label>
+          <label><input type="radio" name="hand" value="left"><span>links</span></label>
+        </div>
+      </fieldset>
+      </div>
+
+      <fieldset class="link-box">
         <legend>Link für diese Übung</legend>
         <p class="hint">Als Lesezeichen speichern oder in der Brille öffnen.</p>
         <div class="linkrow">
@@ -187,7 +182,7 @@
         </div>
       </fieldset>
     </form>
-  </details>
+  </section>
 
   <div class="playbar">
     <p id="summary" class="summary"></p>

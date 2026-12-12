@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { crossings, formatNumber, taskText, difficulty, generateTask } from '../js/tasks.js';
-import { DEFAULTS, PRESETS } from '../js/settings.js';
+import { DEFAULTS } from '../js/settings.js';
+import { EXAMPLES } from './examples.js';
 import { mulberry32 } from '../js/rng.js';
 
 const set = (...xs) => new Set(xs);
@@ -76,13 +77,13 @@ test('mixNoCarry gives some tasks without crossing', () => {
 });
 
 test('mul and div digits', () => {
-  const ein = PRESETS.find(p => p.id === 'einmaleins').settings;
+  const ein = EXAMPLES.find(p => p.id === 'einmaleins').settings;
   const ts = many(ein, 500);
   assert.ok(ts.every(t => t.a >= 0 && t.a <= 10 && t.b >= 0 && t.b <= 10 && t.answer === t.a * t.b));
   assert.ok(ts.some(t => t.a === 0 || t.b === 0));
   assert.ok(ts.some(t => t.a === 10 || t.b === 10));
 
-  const div = PRESETS.find(p => p.id === 'geteilt').settings;
+  const div = EXAMPLES.find(p => p.id === 'geteilt').settings;
   const ds = many(div, 500);
   assert.ok(ds.every(t => t.b >= 1 && t.b <= 10 && t.answer >= 0 && t.answer <= 10 && t.a === t.b * t.answer));
   assert.ok(ds.some(t => t.answer === 0));

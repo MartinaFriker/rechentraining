@@ -1,4 +1,4 @@
-// Game settings: defaults, presets and the URL format that carries them.
+// Game settings: defaults and the URL format that carries them.
 // Settings are never stored; they only live in the link.
 
 export const OPS = ['add', 'sub', 'mul', 'div'];
@@ -41,18 +41,6 @@ function make(overrides) {
     carry: { ...DEFAULTS.carry, ...(overrides.carry || {}) },
   };
 }
-
-export const PRESETS = [
-  { id: 'plus10', label: 'Plus bis 10', settings: make({ ops: ['add'], range: 10 }) },
-  { id: 'pm20', label: 'Plus/Minus bis 20 mit Übergang',
-    settings: make({ ops: ['add', 'sub'], range: 20, carry: { tens: true } }) },
-  { id: 'einmaleins', label: 'Einmaleins', settings: make({ ops: ['mul'], mulDigits: [1, 1] }) },
-  { id: 'geteilt', label: 'Geteilt (Einmaleins)', settings: make({ ops: ['div'], divDigits: [1, 1] }) },
-  { id: 'pm100', label: 'Plus/Minus bis 100',
-    settings: make({ ops: ['add', 'sub'], range: 100, carry: { tens: true }, mixNoCarry: true }) },
-  { id: 'pm1000', label: 'Plus/Minus bis 1000',
-    settings: make({ ops: ['add', 'sub'], range: 1000, carry: { tens: true, hundreds: true }, mixNoCarry: true }) },
-];
 
 // Which carry places make sense for a number range.
 export function carryPlaces(range) {

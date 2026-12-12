@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gapBeats, roundBeats, createRound, createPractice } from '../js/round.js';
-import { PRESETS } from '../js/settings.js';
+import { EXAMPLES } from './examples.js';
 import { mulberry32 } from '../js/rng.js';
 
-const settings = { ...PRESETS.find(p => p.id === 'pm100').settings, tempo: 'mittel' };
+const settings = { ...EXAMPLES.find(p => p.id === 'pm100').settings, tempo: 'mittel' };
 
 test('gap and round length', () => {
   // The music runs at 117 BPM for every tempo; tempo only changes the gaps.
@@ -55,7 +55,7 @@ test('no task past round end', () => {
 });
 
 test('no identical task twice in a row', () => {
-  const tiny = { ...PRESETS.find(p => p.id === 'plus10').settings, range: 5 };
+  const tiny = { ...EXAMPLES.find(p => p.id === 'plus10').settings, range: 5 };
   const r = createRound(tiny, mulberry32(4));
   let prev = null, beat = 0, c;
   while ((c = r.nextChallenge(beat))) {
