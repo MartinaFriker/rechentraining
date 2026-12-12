@@ -1,9 +1,9 @@
 // Service worker (module): makes the game work offline and installable.
 // Bump VERSION on every change to the app's files, so devices load the new
 // version (old caches are deleted then).
-import { SNIPPET_TEXTS } from './js/numberwords.js';
+import { VOICES } from './js/settings.js';
 
-const VERSION = 'v9';
+const VERSION = 'v10';
 const APP_PREFIX = 'rechentraining-app-';
 const APP_CACHE = APP_PREFIX + VERSION;
 const LIB_CACHE = 'rechentraining-libs';
@@ -40,7 +40,7 @@ const APP_FILES = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'assets/music/disco-funk-background.mp3',
-  ...Object.keys(SNIPPET_TEXTS).map(key => `assets/voice/${key}.wav`),
+  ...Object.keys(VOICES).flatMap(v => [`assets/voice/${v}.mp3`, `assets/voice/${v}.json`]),
 ];
 
 self.addEventListener('install', event => {

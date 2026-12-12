@@ -1,23 +1,21 @@
 // Web Audio engine: beat clock, background music, sound effects and voice
 // snippets. createAudio() must be called inside a user gesture.
-import { SNIPPET_TEXTS } from './numberwords.js';
 import { MUSIC, VOLUME } from './config.js';
 
 const SILENCE = 0.01; // amplitude below which voice audio counts as silence
 const DUCK = 0.45; // music level while the voice speaks (factor)
 
-// Download all voice snippets (no audio context needed yet).
-export async function fetchVoice() {
-  const data = {};
-  await Promise.all(Object.keys(SNIPPET_TEXTS).map(async key => {
-    try {
-      const res = await fetch(`assets/voice/${key}.wav`);
-      if (res.ok) data[key] = await res.arrayBuffer();
-    } catch (e) {
-      console.warn('voice snippet missing', key, e);
-    }
-  }));
-  return data;
+// Download a reading voice (no audio context needed yet): one recording of
+// all words plus the position of each word. Null if it cannot be loaded.
+export async function fetchVoice(name) {
+  try {
+    const [audio, index] = await Promise.all(['mp3', 'json'].map(ext => fetch(`assets/voice/${name}.${ext}`)));
+    if (!audio.ok || !index.ok) throw new Error('HTTP ' + audio.status + '/' + index.status);
+    return { bytes: await audio.arrayBuffer(), ...(await index.json()) };
+  } catch (e) {
+    console.warn('voice missing', name, e);
+    return null;
+  }
 }
 
 // Download the background music (null if it cannot be loaded).
@@ -115,29 +113,31 @@ export function createAudio(levels = { music: 2, sounds: 2 }) {
   }
 
   // --- voice ------------------------------------------------------------------
-  // Cut leading and trailing silence so snippets join without gaps.
-  function trim(buffer) {
-    const d = buffer.getChannelData(0);
+  // Cut out one word without the silence around it, so words join without gaps.
+  function cutWord(buffer, [from, to]) {
+    const rate = buffer.sampleRate;
+    const d = buffer.getChannelData(0).subarray(Math.floor(from * rate), Math.ceil(to * rate));
     let s = 0, e = d.length - 1;
     while (s < e && Math.abs(d[s]) < SILENCE) s++;
     while (e > s && Math.abs(d[e]) < SILENCE) e--;
-    const pad = Math.floor(buffer.sampleRate * 0.02);
+    const pad = Math.floor(rate * 0.02);
     s = Math.max(0, s - pad); e = Math.min(d.length - 1, e + pad);
-    const out = ctx.createBuffer(1, e - s + 1, buffer.sampleRate);
+    const out = ctx.createBuffer(1, e - s + 1, rate);
     out.copyToChannel(d.subarray(s, e + 1), 0);
     return out;
   }
 
-  // Decode prefetched voice data (see fetchVoice).
+  // Decode a prefetched voice (see fetchVoice).
   async function loadVoice(data) {
-    await Promise.all(Object.entries(data).map(async ([key, bytes]) => {
-      try {
-        // decodeAudioData detaches its input, so decode a copy (data is reused per game).
-        voice[key] = trim(await ctx.decodeAudioData(bytes.slice(0)));
-      } catch (e) {
-        console.warn('voice snippet not decodable', key, e);
-      }
-    }));
+    if (!data) return;
+    try {
+      // decodeAudioData detaches its input, so decode a copy (data is reused per game).
+      const all = await ctx.decodeAudioData(data.bytes.slice(0));
+      for (const [key, range] of Object.entries(data.words)) voice[key] = cutWord(all, range);
+      voiceGain.gain.value = data.gain;
+    } catch (e) {
+      console.warn('voice not decodable', e);
+    }
   }
 
   // Plays snippets back to back; returns the end time (AudioContext seconds).

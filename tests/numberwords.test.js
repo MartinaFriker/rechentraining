@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { numberKeys, taskKeys, SNIPPET_TEXTS, SOLUTION_KEY } from '../js/numberwords.js';
+import { numberKeys, taskKeys, SNIPPET_TEXTS, SNIPPET_TEXTS_CH, SOLUTION_KEY } from '../js/numberwords.js';
 
 test('numberKeys', () => {
   assert.deepEqual(numberKeys(0), ['0']);
@@ -48,4 +48,17 @@ test('every key exists up to 998001', () => {
   for (const n of [12345, 998001, 99999]) {
     for (const k of numberKeys(n)) assert.ok(k in SNIPPET_TEXTS, n + ' ' + k);
   }
+});
+
+test('Swiss German texts cover the same snippets in the same order', () => {
+  assert.deepEqual(Object.keys(SNIPPET_TEXTS_CH), Object.keys(SNIPPET_TEXTS));
+  assert.equal(SNIPPET_TEXTS_CH['0'], 'null');
+  assert.equal(SNIPPET_TEXTS_CH['3'], 'drü');
+  assert.equal(SNIPPET_TEXTS_CH['25'], 'föifezwänzg');
+  assert.equal(SNIPPET_TEXTS_CH['27'], 'sibenezwänzg');
+  assert.equal(SNIPPET_TEXTS_CH['30'], 'drissg');
+  assert.equal(SNIPPET_TEXTS_CH['84'], 'vierenachtzg');
+  assert.equal(SNIPPET_TEXTS_CH['h1'], 'eihundert');
+  assert.equal(SNIPPET_TEXTS_CH['t2'], 'zweituusig');
+  assert.equal(SNIPPET_TEXTS_CH[SOLUTION_KEY], 'D Lösig isch');
 });

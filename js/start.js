@@ -1,5 +1,5 @@
 // Start page: presets, custom settings form, shareable link, play button.
-import { PRESETS, parseSettings, serializeSettings, carryPlaces } from './settings.js';
+import { PRESETS, VOICES, voiceFor, parseSettings, serializeSettings, carryPlaces } from './settings.js';
 import { createAudio, fetchVoice, fetchMusic } from './audio.js';
 import { formatNumber } from './tasks.js';
 
@@ -14,6 +14,16 @@ const emulate = params.get('emulate') === '1';
 
 let settings = parseSettings(location.search);
 
+// The chosen voice is downloaded in the background, each one only once.
+const voiceData = {};
+function loadVoiceData(name) {
+  voiceData[name] ??= fetchVoice(name).then(data => {
+    if (!data) delete voiceData[name]; // try again next time
+    return data;
+  });
+  return voiceData[name];
+}
+
 // --- form <-> settings ---------------------------------------------------------
 function fillForm(s) {
   for (const el of form.elements.ops) el.checked = s.ops.includes(el.value);
@@ -27,6 +37,8 @@ function fillForm(s) {
   form.elements.div2.value = String(s.divDigits[1]);
   form.elements.tempo.value = s.tempo;
   form.elements.hand.value = s.hand;
+  form.elements.lang.value = VOICES[s.voice].lang;
+  form.elements.gender.value = VOICES[s.voice].gender;
   form.elements.music.value = String(s.music);
   form.elements.sounds.value = String(s.sounds);
 }
@@ -44,6 +56,7 @@ function readForm() {
   p.set('div', form.elements.div1.value + 'x' + form.elements.div2.value);
   p.set('tempo', form.elements.tempo.value);
   p.set('hand', form.elements.hand.value);
+  p.set('voice', voiceFor(form.elements.lang.value, form.elements.gender.value));
   p.set('music', form.elements.music.value);
   p.set('sounds', form.elements.sounds.value);
   // parseSettings validates and drops carry places outside the range.
@@ -83,12 +96,14 @@ function describe(s) {
   }
   if (s.ops.includes('div')) parts.push('Geteilt: Teiler ' + DIGITS(s.divDigits[0]) + ', Resultat ' + DIGITS(s.divDigits[1]));
   parts.push('Tempo ' + s.tempo);
+  if (VOICES[s.voice].lang === 'ch') parts.push('Schweizerdeutsch');
   if (s.music === 0) parts.push('ohne Musik');
   return parts.join(' · ');
 }
 
 function apply(s, { fill = true } = {}) {
   settings = s;
+  loadVoiceData(s.voice);
   if (fill) fillForm(s);
   updateVisibility(s);
   const query = serializeSettings(s);
@@ -105,8 +120,8 @@ function apply(s, { fill = true } = {}) {
 }
 
 // --- presets ------------------------------------------------------------------
-// A preset sets the exercise; hand, tempo and volumes stay as chosen.
-const PERSONAL = ['hand', 'tempo', 'music', 'sounds'];
+// A preset sets the exercise; hand, tempo, volumes and voice stay as chosen.
+const PERSONAL = ['hand', 'tempo', 'music', 'sounds', 'voice'];
 function withPersonal(s) {
   for (const key of PERSONAL) s[key] = settings[key];
   return s;
@@ -204,7 +219,6 @@ emulation
 // Load the game code, the 3D library and the voice in the background.
 const gameModule = import('./xr/game.js');
 gameModule.catch(() => {});
-const voiceData = fetchVoice();
 const musicData = fetchMusic();
 
 function resetButton() {
@@ -234,7 +248,7 @@ async function play(inVr) {
   }
   playButton.textContent = inVr ? 'Läuft …' : 'Lädt …';
   try {
-    const [{ startGame }] = await Promise.all([gameModule, audio.loadVoice(await voiceData),
+    const [{ startGame }] = await Promise.all([gameModule, audio.loadVoice(await loadVoiceData(settings.voice)),
       audio.loadMusic(await musicData)]);
     await startGame(settings, audio, session);
   } catch (e) {

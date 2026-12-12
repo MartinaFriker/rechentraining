@@ -178,6 +178,7 @@ legend { font-weight: 900; padding: 0; margin-bottom: 8px; }
 .hint { margin: 4px 0 8px; color: var(--muted); font-size: .9rem; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chips + .chips { margin-top: 10px; }
 .chips label { position: relative; }
 .chips input { position: absolute; opacity: 0; inset: 0; }
 .chips span {

@@ -21,7 +21,7 @@ let audio;
 const $ = id => document.getElementById(id);
 $('start').onclick = async () => {
   audio = createAudio();
-  await audio.loadVoice(await fetchVoice());
+  await audio.loadVoice(await fetchVoice(new URLSearchParams(location.search).get('voice') || 'tanja'));
   await audio.loadMusic(await fetchMusic());
   audio.startMusic(117);
   window.audio = audio;

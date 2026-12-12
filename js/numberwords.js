@@ -32,6 +32,33 @@ export const SNIPPET_TEXTS = (() => {
   return texts;
 })();
 
+// The same snippets in Swiss German (spelling close to how it is spoken).
+export const SNIPPET_TEXTS_CH = (() => {
+  const units = ['null', 'eis', 'zwei', 'drü', 'vier', 'föif', 'sächs', 'sibe', 'acht', 'nüün',
+    'zäh', 'elf', 'zwölf', 'drizäh', 'vierzäh', 'föifzäh', 'sächzäh', 'sibezäh', 'achtzäh', 'nüünzäh'];
+  const tens = ['', '', 'zwänzg', 'drissg', 'vierzg', 'föifzg', 'sächzg', 'sibezg', 'achtzg', 'nüünzg'];
+  const joined = ['', 'eine', 'zweie', 'drüe', 'viere', 'föife', 'sächse', 'sibene', 'achte', 'nüüne'];
+  const prefix = ['', 'ei', 'zwei', 'drü', 'vier', 'föif', 'sächs', 'sibe', 'acht', 'nüün', 'zäh'];
+  const texts = {};
+  for (let n = 0; n < 100; n++) {
+    const t = Math.floor(n / 10), u = n % 10;
+    // A linking n before the vowel: "vierenachtzg".
+    texts[String(n)] = n < 20 ? units[n] : joined[u] + (u && t === 8 ? 'n' : '') + tens[t];
+  }
+  for (let h = 1; h <= 9; h++) texts['h' + h] = prefix[h] + 'hundert';
+  for (let t = 1; t <= 10; t++) texts['t' + t] = prefix[t] + 'tuusig';
+  Object.assign(texts, {
+    ein: 'ei',
+    tausend: 'tuusig',
+    plus: 'plus',
+    minus: 'minus',
+    mal: 'mal',
+    geteilt: 'teilt dur',
+    [SOLUTION_KEY]: 'D Lösig isch',
+  });
+  return texts;
+})();
+
 // Keys for 0..999 (empty for 0).
 function partKeys(n) {
   const keys = [];

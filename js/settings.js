@@ -7,6 +7,18 @@ export const TEMPOS = ['langsam', 'mittel', 'schnell'];
 export const HANDS = ['right', 'left'];
 const PLACE_CODES = { tens: 't', hundreds: 'h', thousands: 'k' };
 
+// Reading voices: language 'hd' (Hochdeutsch) or 'ch' (Schweizerdeutsch), gender 'f' or 'm'.
+// Files: assets/voice/<name>.mp3 with the word positions in <name>.json.
+export const VOICES = {
+  tanja: { lang: 'hd', gender: 'f' },
+  christoph: { lang: 'hd', gender: 'm' },
+  leni: { lang: 'ch', gender: 'f' },
+  jan: { lang: 'ch', gender: 'm' },
+};
+export function voiceFor(lang, gender) {
+  return Object.keys(VOICES).find(v => VOICES[v].lang === lang && VOICES[v].gender === gender);
+}
+
 export const DEFAULTS = Object.freeze({
   ops: ['add'],
   range: 10,
@@ -19,6 +31,7 @@ export const DEFAULTS = Object.freeze({
   hand: 'right',
   music: 2, // volume 0 = off, 1 = soft, 2 = medium, 3 = loud
   sounds: 2, // volume of the game sounds, same scale
+  voice: 'tanja',
 });
 
 function make(overrides) {
@@ -77,6 +90,7 @@ export function parseSettings(search) {
   s.divDigits = parseDigits(p.get('div'), DEFAULTS.divDigits);
   if (TEMPOS.includes(p.get('tempo'))) s.tempo = p.get('tempo');
   if (HANDS.includes(p.get('hand'))) s.hand = p.get('hand');
+  if (Object.hasOwn(VOICES, p.get('voice') || '')) s.voice = p.get('voice');
   for (const key of ['music', 'sounds']) {
     const level = Number(p.get(key));
     if (p.has(key) && [0, 1, 2, 3].includes(level)) s[key] = level;
@@ -95,6 +109,6 @@ export function serializeSettings(s) {
   parts.push('mul=' + s.mulDigits.join('x'));
   if (s.mulRows.length) parts.push('rows=' + [...s.mulRows].sort((a, b) => a - b).join(','));
   parts.push('div=' + s.divDigits.join('x'),
-    'tempo=' + s.tempo, 'hand=' + s.hand, 'music=' + s.music, 'sounds=' + s.sounds);
+    'tempo=' + s.tempo, 'hand=' + s.hand, 'music=' + s.music, 'sounds=' + s.sounds, 'voice=' + s.voice);
   return parts.join('&');
 }
