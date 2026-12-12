@@ -3,8 +3,9 @@
 // version (old caches are deleted then).
 import { SNIPPET_TEXTS } from './js/numberwords.js';
 
-const VERSION = 'v8';
-const APP_CACHE = 'rechentraining-app-' + VERSION;
+const VERSION = 'v9';
+const APP_PREFIX = 'rechentraining-app-';
+const APP_CACHE = APP_PREFIX + VERSION;
 const LIB_CACHE = 'rechentraining-libs';
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
 const HANDS = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0.20/dist/profiles/generic-hand/';
@@ -55,10 +56,11 @@ self.addEventListener('install', event => {
   })());
 });
 
+// All apps share one web address and one cache storage: delete only this app's old versions.
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key !== APP_CACHE && key !== LIB_CACHE) await caches.delete(key);
+      if (key.startsWith(APP_PREFIX) && key !== APP_CACHE) await caches.delete(key);
     }
     await self.clients.claim();
   })());
