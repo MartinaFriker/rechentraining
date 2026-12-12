@@ -18,6 +18,8 @@ export const ROUND_SECONDS = 120;
 
 // Gain per volume level (0 = off, 1 = soft, 2 = medium, 3 = loud).
 export const VOLUME = [0, 0.25, 0.5, 0.9];
+// The music is quieter than the sounds at every level, so the voice stays clear.
+export const MUSIC_VOLUME = [0, 0.15, 0.3, 0.55];
 
 // How long the balls fly before they reach the player.
 export const FLIGHT_SECONDS = 3;

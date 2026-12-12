@@ -1,6 +1,6 @@
 // Web Audio engine: beat clock, background music, sound effects and voice
 // snippets. createAudio() must be called inside a user gesture.
-import { MUSIC, VOLUME } from './config.js';
+import { MUSIC, MUSIC_VOLUME, VOLUME } from './config.js';
 
 const SILENCE = 0.01; // amplitude below which voice audio counts as silence
 const DUCK = 0.45; // music level while the voice speaks (factor)
@@ -37,7 +37,7 @@ export function createAudio(levels = { music: 2, sounds: 2 }) {
   const master = ctx.createGain();
   master.gain.value = 0.9;
   master.connect(ctx.destination);
-  const musicLevel = VOLUME[levels.music] ?? VOLUME[2];
+  const musicLevel = MUSIC_VOLUME[levels.music] ?? MUSIC_VOLUME[2];
   const musicGain = ctx.createGain();
   musicGain.gain.value = musicLevel;
   musicGain.connect(master);
