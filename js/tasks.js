@@ -86,10 +86,10 @@ export function generateTask(settings, rng, id) {
   const op = settings.ops[Math.floor(rng() * settings.ops.length)];
 
   if (op === 'mul' && settings.mulRows?.length) {
-    // Times table rows: one factor is a chosen row, the other 0..10, in either order.
+    // Times table rows: the row is always the second factor ("2 · 5" in the 5 times table).
     const row = settings.mulRows[Math.floor(rng() * settings.mulRows.length)];
     const other = randInt(rng, 0, 10);
-    return rng() < 0.5 ? makeTask(id, op, other, row, settings) : makeTask(id, op, row, other, settings);
+    return makeTask(id, op, other, row, settings);
   }
   if (op === 'mul') {
     const [d1, d2] = settings.mulDigits;

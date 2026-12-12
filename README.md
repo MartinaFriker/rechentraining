@@ -20,7 +20,7 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
 2. Choose the exercise on the start page:
    - **Rechenarten:** Plus, Minus, Mal, Geteilt (mixed when several are ticked).
    - **Plus/Minus:** number range 0–5 … 0–10'000, and carrying/borrowing per place (Zehner, Hunderter, Tausender). Unticked places never carry. With ticked places, every task carries in at least one of them. *auch Rechnungen ohne Übergang mischen* adds about a third of tasks without any carrying.
-   - **Mal:** single times table rows (e.g. only the 7er-Reihe: one factor is 7, the other 0–10), or the digits of both factors (1 digit = 0–10, as in the small times table).
+   - **Mal:** single times table rows (the row is always the second factor: 2 · 5, 7 · 5 … in the 5er-Reihe; the first is 0–10), or the digits of both factors (1 digit = 0–10, as in the small times table).
    - **Geteilt:** digits of the divisor (1 digit = 1–10) and of the result (1 digit = 0–10). The division always comes out even.
    - **Tempo** (more or less thinking time) and the **hand** that holds the racket.
    - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
