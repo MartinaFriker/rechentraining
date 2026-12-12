@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitWords } from '../tools/split.mjs';
+import { splitWords, splitJoined } from '../tools/split.mjs';
 
 const RATE = 8000;
 // Builds a signal from [seconds, loud?] parts, with a little noise in the silence.
@@ -27,4 +27,16 @@ test('refuses when the number of words cannot be told apart', () => {
   const s = signal([[0.2, 0], [0.5, 1], [0.5, 0], [0.5, 1], [0.5, 0], [0.5, 1], [0.2, 0]]);
   assert.throws(() => splitWords(s, RATE, 2), /2 words/);
   assert.throws(() => splitWords(s, RATE, 5), /5 words/);
+});
+
+test('refuses when two words ran together and only a short inner pause is left', () => {
+  // 3 words expected, but the recording has 2 words, one with an inner pause.
+  const s = signal([[0.2, 0], [0.5, 1], [0.9, 0], [0.4, 1], [0.12, 0], [0.4, 1], [0.3, 0]]);
+  assert.throws(() => splitWords(s, RATE, 3), /3 words/);
+});
+
+test('cuts two joined words at the quietest point between them', () => {
+  const s = signal([[0.2, 0], [0.5, 1], [0.04, 0], [0.4, 1], [0.2, 0]]);
+  const cut = splitJoined(s, RATE, [0.1, 1.24]);
+  assert.ok(cut > 0.69 && cut < 0.75, String(cut));
 });

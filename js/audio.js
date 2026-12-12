@@ -124,6 +124,12 @@ export function createAudio(levels = { music: 2, sounds: 2 }) {
     s = Math.max(0, s - pad); e = Math.min(d.length - 1, e + pad);
     const out = ctx.createBuffer(1, e - s + 1, rate);
     out.copyToChannel(d.subarray(s, e + 1), 0);
+    // Tiny fades, so a cut inside a sound does not click.
+    const o = out.getChannelData(0), fade = Math.min(Math.floor(rate * 0.008), o.length >> 1);
+    for (let i = 0; i < fade; i++) {
+      o[i] *= i / fade;
+      o[o.length - 1 - i] *= i / fade;
+    }
     return out;
   }
 

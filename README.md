@@ -22,7 +22,8 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
    - **Geteilt:** digits of the divisor (1 digit = 1–10) and of the result (1 digit = 0–10). The division always comes out even.
    - **Tempo** (more or less thinking time) and the **hand** that holds the racket.
    - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
-   Ready-made levels keep the chosen hand, tempo and volumes.
+   - **Stimme zum Vorlesen:** Hochdeutsch or Schweizerdeutsch, female or male (`voice=tanja`, `christoph`, `leni` or `jan`).
+   Ready-made levels keep the chosen hand, tempo, volumes and voice.
 3. *Link für diese Übung* gives a link for exactly this exercise. Save it as a bookmark in the Quest browser, or create it on a computer and open it on the headset.
 4. *Spielen* starts the game on the page. The buttons at the top left choose how to play (*Im Browser* / *VR-Brille*, the latter preselected on a headset) and switch the music on or off.
 
@@ -35,7 +36,7 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
 
 ### Link format
 
-`?ops=add,sub&range=1000&carry=t,h&mix=1&mul=1x1&div=1x1&tempo=langsam&hand=right&music=2&sounds=2`
+`?ops=add,sub&range=1000&carry=t,h&mix=1&mul=1x1&div=1x1&tempo=langsam&hand=right&music=2&sounds=2&voice=tanja`
 
 `carry`: `t` tens, `h` hundreds, `k` thousands. `mul`/`div`: digits as `AxB`. `rows=3,7`: times table rows (overrides `mul`). Invalid values fall back to the defaults.
 
@@ -52,7 +53,7 @@ No build step. Serve the folder with any static server, for example `python3 -m 
 - **Tests:** `npm test` runs the unit tests (Node ≥ 20, no dependencies).
 - **Without a headset:** add `&emulate=1` to the address. This loads [IWER](https://github.com/meta-quest/immersive-web-emulation-runtime), which emulates a Quest 3. `window.xrDevice.controllers.right.position.set(x, y, z)` moves the racket from the console.
 - **Short round for testing:** `&debugRound=20` makes a round last 20 seconds.
-- **Audio check:** `audio-test.html` plays the beat, voice and sounds.
+- **Audio check:** `audio-test.html` plays samples of all voices, the music and the sounds.
 - The service worker is not registered on `localhost`, so development always loads fresh files.
 
 ### Files
@@ -63,7 +64,7 @@ No build step. Serve the folder with any static server, for example `python3 -m 
 | `js/tasks.js` | Task generator with carry control, difficulty, number format |
 | `js/distractors.js` | Plausible wrong answers (typical mistakes) |
 | `js/round.js` | Round timing, scoring, practice |
-| `js/numberwords.js` | German number words → voice snippet keys |
+| `js/numberwords.js` | Number words (Hochdeutsch, Schweizerdeutsch) → voice snippet keys |
 | `js/flat.js` | Playing without a headset: which ball was tapped, camera distance |
 | `js/config.js` | Tunable constants (tempo, gaps, round length, sizes) |
 | `js/audio.js` | Generated music, sound effects, voice playback |
@@ -71,23 +72,21 @@ No build step. Serve the folder with any static server, for example `python3 -m 
 | `js/xr/game.js`, `js/xr/hit.js`, `js/xr/emulate.js` | VR scene, hit detection, emulator |
 | `js/xr/racket.js`, `js/xr/hand.js` | Racket and the hand holding it (fist posed from the joints) |
 | `hand-test.html` | Development page: the posed hand from several sides (`?hand=left`) |
-| `assets/voice/` | 126 voice snippets (generated) |
+| `assets/voice/` | Four voices: recording and word positions |
 
 The pure modules (`settings`, `tasks`, `distractors`, `round`, `numberwords`, `xr/hit`) have no browser dependencies and are meant to be ported to a later Unity version.
 
-### Regenerating the voice
+### Voices
 
-The voice is Piper TTS with the free German voice *Thorsten* (`de_DE-thorsten-medium`):
+Four AI voices, created with [Luvvoice](https://luvvoice.com/de) (the generated audio may be used freely, see its terms): Tanja and Christoph (Hochdeutsch), Leni and Jan (Schweizerdeutsch). Each is one recording of all 126 words (`<name>.mp3`) plus the position of every word (`<name>.json`); the game joins the words to tasks.
+
+To replace a voice: have the word list spoken (`node tools/word-list.mjs hd` or `ch`, one word per line, with pauses) and import the recording:
 
 ```bash
-python3 -m venv tools/.venv && tools/.venv/bin/pip install piper-tts
-mkdir -p tools/models && cd tools/models
-curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx
-curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json
-cd ../.. && tools/make-voice.sh
+node tools/import-voice.mjs recording.mp3 tanja
 ```
 
-`tools/.venv` and `tools/models` are not committed.
+The import stops if it does not find exactly 126 words. Leni and Jan run "Sächs. Sibe." together; add `6` at the end to split these two.
 
 ## Music and sounds
 

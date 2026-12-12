@@ -2,36 +2,62 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Audio-Test</title>
-<style>body{font:18px system-ui;padding:20px} button{font-size:18px;margin:6px;padding:10px 16px}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hörprobe der Stimmen</title>
+<style>
+  body { font: 18px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 760px; padding: 24px; background: #f4f7ff; color: #1d2340; }
+  section { background: #fff; border-radius: 16px; padding: 14px 18px; margin: 14px 0; }
+  h2 { margin: 0 0 10px; font-size: 1.15rem; }
+  button { font: inherit; padding: 10px 16px; margin: 4px; border: 0; border-radius: 999px; background: #2f6df6; color: #fff; cursor: pointer; }
+</style>
 </head>
 <body>
-<h1>Audio-Test (nur für Entwicklung)</h1>
-<button id="start">Start</button>
-<button id="say">Sag 7347 + 28</button>
-<button id="big">Sag 345'678 : 999</button>
-<button id="hit">Treffer</button>
-<button id="wrong">Falsch</button>
-<button id="stop">Stopp</button>
-<p id="out"></p>
+<!-- Development page: listen to every voice as the game joins the words. -->
+<h1>Hörprobe der Stimmen</h1>
+<div id="voices"></div>
+<section><h2>Musik und Geräusche</h2><button id="music">Musik an/aus</button><button id="hit">Treffer</button><button id="wrong">Falsch</button></section>
 <script type="module">
 import { createAudio, fetchVoice, fetchMusic } from './js/audio.js';
-import { taskKeys } from './js/numberwords.js';
-let audio;
-const $ = id => document.getElementById(id);
-$('start').onclick = async () => {
-  audio = createAudio();
-  await audio.loadVoice(await fetchVoice(new URLSearchParams(location.search).get('voice') || 'tanja'));
-  await audio.loadMusic(await fetchMusic());
-  audio.startMusic(117);
-  window.audio = audio;
-  $('out').textContent = 'läuft';
+import { taskKeys, numberKeys, SOLUTION_KEY } from './js/numberwords.js';
+import { VOICES } from './js/settings.js';
+import { taskText } from './js/tasks.js';
+
+const players = {}; // one audio engine per voice
+async function player(name) {
+  if (!players[name]) {
+    players[name] = createAudio();
+    await players[name].loadVoice(await fetchVoice(name));
+  }
+  return players[name];
+}
+const samples = [
+  ['add', 47, 28], ['sub', 15, 6], ['mul', 7, 8], ['div', 56, 7], ['add', 1350, 555],
+].map(([op, a, b]) => [taskText(op, a, b), taskKeys({ op, a, b })]);
+samples.push(['Die Lösung ist 75', [SOLUTION_KEY, ...numberKeys(75)]]);
+samples.push(['0 bis 20', Array.from({ length: 21 }, (_, n) => String(n))]);
+
+for (const [name, { lang, gender }] of Object.entries(VOICES)) {
+  const box = document.createElement('section');
+  const title = document.createElement('h2');
+  title.textContent = `${lang === 'ch' ? 'Schweizerdeutsch' : 'Hochdeutsch'}, ${gender === 'f' ? 'weiblich' : 'männlich'} (${name[0].toUpperCase() + name.slice(1)})`;
+  box.append(title);
+  for (const [label, keys] of samples) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = async () => (await player(name)).say(keys);
+    box.append(b);
+  }
+  document.getElementById('voices').append(box);
+}
+
+let playing = false;
+document.getElementById('music').onclick = async () => {
+  const a = await player('tanja');
+  if (playing) a.stopMusic();
+  else { await a.loadMusic(await fetchMusic()); a.startMusic(117); }
+  playing = !playing;
 };
-$('say').onclick = () => audio.say(taskKeys({ op: 'add', a: 7347, b: 28 }));
-$('big').onclick = () => audio.say(taskKeys({ op: 'div', a: 345678, b: 999 }));
-$('hit').onclick = () => audio.sfx('hit');
-$('wrong').onclick = () => audio.sfx('wrong');
-$('stop').onclick = () => audio.stopMusic();
+for (const id of ['hit', 'wrong']) document.getElementById(id).onclick = async () => (await player('tanja')).sfx(id);
 </script>
 </body>
 </html>
