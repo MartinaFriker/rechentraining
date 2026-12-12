@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../sw.js", import.meta.url), "utf8").replace(/^import .*$/m, "const SNIPPET_TEXTS = {};");
+const source = readFileSync(new URL("../sw.js", import.meta.url), "utf8").replace(/^import .*$/m, "const VOICES = {};");
 
 async function cachesAfterActivate(names) {
   const left = new Set(names);
