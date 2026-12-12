@@ -28,8 +28,24 @@
 <svg class="deco ball ball-b" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#d9f04a" stroke="#b6cf2a" stroke-width="3"/><path d="M14 22 C 44 36, 44 64, 14 78" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M86 22 C 56 36, 56 64, 86 78" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><ellipse cx="34" cy="30" rx="12" ry="7" fill="#fff" opacity=".35"/></svg>
 <svg class="deco ball ball-c" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#d9f04a" stroke="#b6cf2a" stroke-width="3"/><path d="M14 22 C 44 36, 44 64, 14 78" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M86 22 C 56 36, 56 64, 86 78" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><ellipse cx="34" cy="30" rx="12" ry="7" fill="#fff" opacity=".35"/></svg>
 <main>
+  <div class="quick">
+    <button type="button" id="music-toggle" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="6.5" cy="18" r="2.8" fill="currentColor"/><circle cx="17.5" cy="16" r="2.8" fill="currentColor"/><path class="slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span>Musik an</span>
+    </button>
+    <div class="modes" role="group" aria-label="Wie möchtest du spielen?">
+      <button type="button" id="mode-flat" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2" width="11" height="20" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10.5 18.6h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Im Browser</span>
+      </button>
+      <button type="button" id="mode-vr" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15A2.5 2.5 0 0 1 22 9.500v6a2.500 2.500 0 0 1-2.500 2.500h-3.200a2 2 0 0 1-1.600-.8l-1.500-2a1.500 1.500 0 0 0-2.400 0l-1.500 2a2 2 0 0 1-1.600.8H4.500A2.500 2.500 0 0 1 2 15.500v-6A2.500 2.500 0 0 1 4.500 7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 7c.6-2 3-3 6-3s5.400 1 6 3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span>VR-Brille</span>
+      </button>
+    </div>
+  </div>
+
   <header class="hero">
-    <p class="badge">Im Browser oder mit VR-Brille</p>
     <h1>Rechen<span>training</span></h1>
     <p class="variant">Tennis</p>
     <p class="lead">Rechnung hören, richtigen Ball treffen!</p>
@@ -163,7 +179,6 @@
 
   <div class="playbar">
     <p id="summary" class="summary"></p>
-    <button id="play-flat" class="play-flat" type="button" hidden>Ohne VR spielen</button>
     <button id="play" class="play">Spielen</button>
     <p id="message" class="message" hidden></p>
   </div>

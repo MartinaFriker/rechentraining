@@ -24,7 +24,7 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
    - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
    Ready-made levels keep the chosen hand, tempo and volumes.
 3. *Link für diese Übung* gives a link for exactly this exercise. Save it as a bookmark in the Quest browser, or create it on a computer and open it on the headset.
-4. *Spielen* starts the game on the page. On a headset there are two buttons: *In VR spielen* and *Ohne VR spielen*.
+4. *Spielen* starts the game on the page. The buttons at the top left choose how to play (*Im Browser* / *VR-Brille*, the latter preselected on a headset) and switch the music on or off.
 
 ### Without a headset
 

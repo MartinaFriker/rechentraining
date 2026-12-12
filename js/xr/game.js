@@ -10,7 +10,7 @@ import {
 import { createRound, createPractice } from '../round.js';
 import { taskKeys, numberKeys, SOLUTION_KEY } from '../numberwords.js';
 import { formatNumber } from '../tasks.js';
-import { pickTap, cameraDistance } from '../flat.js';
+import { pickTap, cameraDistance, laneSpread } from '../flat.js';
 import { pickHit, bounceVelocity } from './hit.js';
 import { buildRacket } from './racket.js';
 
@@ -28,11 +28,12 @@ const GOOD_COLOR = 0x3fcf5e;
 const BAD_COLOR = 0xe5533d;
 
 // Flat mode (no headset): fixed camera behind the place where the balls arrive.
-const FLAT_FOV = 60;
+const FLAT_FOV = 52;
 const FLAT_CAMERA_Y = 1.9;
-const FLAT_LOOK_Y = { landscape: 1.35, portrait: 1.75 };
+const FLAT_LOOK_Y = { landscape: 1.46, portrait: 1.75 };
 const FLAT_HALF_WIDTH = 0.95; // metres to each side that must be visible at the balls
 const FLAT_MIN_DISTANCE = 2.6;
+const FLAT_MAX_SPREAD = 1.95; // lanes and balls grow up to this factor on wide screens
 const FLAT_BALL_SCALE = 1.6; // bigger balls, easy to read and tap
 const TAP_REACH_PX = 48; // minimum reach of a tap around a ball
 const FLAT_SWING_SECONDS = 0.3;
@@ -274,13 +275,28 @@ export async function startGame(settings, audio, session = null) {
   const overlay = flat ? buildOverlay() : null;
   let leaveFlat = () => {};
   const flatEnded = new Promise(resolve => { leaveFlat = resolve; });
+  let spread = 1; // scale of lanes and balls on wide screens
+  const laneX = i => LANE_X[i] * spread;
+  const ballRadius = () => (flat ? BALL_RADIUS * FLAT_BALL_SCALE * spread : BALL_RADIUS);
+  let ballY = 1.2;
   let tap = null; // last tap, used up by the next frame
 
   function fitCamera() {
     const aspect = window.innerWidth / window.innerHeight;
     const distance = cameraDistance(aspect, FLAT_FOV, FLAT_HALF_WIDTH, FLAT_MIN_DISTANCE);
     camera.aspect = aspect;
-    board.mesh.scale.setScalar(aspect < 1 ? 1 : 1.35); // wide screens have room for a bigger board
+    // Use the width of the screen: wider lanes, bigger balls and a bigger board.
+    spread = laneSpread(aspect, FLAT_FOV, FLAT_HALF_WIDTH, FLAT_MIN_DISTANCE, FLAT_MAX_SPREAD);
+    ballY = aspect < 1 ? 1.2 : 0.95;
+    board.mesh.scale.setScalar(aspect < 1 ? 1 : 1.3);
+    board.mesh.position.set(0, aspect < 1 ? 2.35 : 2.46, -3.2);
+    balls.forEach((b, i) => {
+      b.mesh.scale.setScalar(FLAT_BALL_SCALE * spread);
+      if (b.mode === 'incoming' || b.mode === 'waiting') {
+        b.mesh.position.x = laneX(i);
+        b.mesh.position.y = ballY;
+      }
+    });
     camera.position.set(0, FLAT_CAMERA_Y, ARRIVE_Z + distance);
     camera.lookAt(0, aspect < 1 ? FLAT_LOOK_Y.portrait : FLAT_LOOK_Y.landscape, ARRIVE_Z);
     camera.updateProjectionMatrix();
@@ -332,8 +348,9 @@ export async function startGame(settings, audio, session = null) {
   }
   function swingAt(position) {
     pivot.position.copy(position);
-    pivot.position.y += racket.head.position.z; // head centre at the ball
-    pivot.position.z += BALL_RADIUS * FLAT_BALL_SCALE;
+    pivot.position.y += racket.head.position.z * spread; // head centre at the ball
+    pivot.position.z += ballRadius();
+    pivot.scale.setScalar(spread);
     swingStart = audio.ctx.currentTime;
     pivot.visible = true;
   }
@@ -408,7 +425,7 @@ export async function startGame(settings, audio, session = null) {
     pieces.forEach((p, i) => {
       const angle = (i / pieces.length) * Math.PI * 2;
       p.mesh.position.copy(position);
-      p.mesh.scale.setScalar(1);
+      p.mesh.scale.setScalar(flat ? 1.5 * spread : 1);
       p.mesh.material.opacity = 1;
       p.velocity.set(Math.cos(angle) * 1.6, 1.5 + Math.random() * 1.5, Math.sin(angle) * 1.6);
       p.mesh.visible = true;
@@ -428,12 +445,8 @@ export async function startGame(settings, audio, session = null) {
   }
 
   // --- layout relative to the player's head height ---------------------------------
-  let ballY = 1.2;
   function layout() {
-    if (flat) {
-      board.mesh.position.set(0, ballY + 1.15, -3.2);
-      return;
-    }
+    if (flat) return; // see fitCamera
     const head = new THREE.Vector3();
     renderer.xr.getCamera().getWorldPosition(head);
     if (head.y > 0.5) ballY = head.y - BALL_DROP_BELOW_HEAD;
@@ -477,7 +490,7 @@ export async function startGame(settings, audio, session = null) {
       setBallValue(b, value);
       b.mode = 'incoming';
       b.mesh.visible = false;
-      b.mesh.position.set(LANE_X[i], ballY, START_Z);
+      b.mesh.position.set(laneX(i), ballY, START_Z);
     });
     audio.say(taskKeys(c.task), current.showTime);
   }
@@ -511,7 +524,7 @@ export async function startGame(settings, audio, session = null) {
       setBallValue(b, value);
       b.mode = 'waiting';
       b.mesh.visible = true;
-      b.mesh.position.set(LANE_X[i], ballY, ARRIVE_Z - 0.2);
+      b.mesh.position.set(laneX(i), ballY, ARRIVE_Z - 0.2);
     });
   }
 
@@ -559,7 +572,7 @@ export async function startGame(settings, audio, session = null) {
     const p = b.mesh.position.clone().project(camera);
     const w = window.innerWidth, h = window.innerHeight;
     const depth = camera.position.distanceTo(b.mesh.position);
-    const radius = BALL_RADIUS * FLAT_BALL_SCALE * h / (2 * Math.tan((FLAT_FOV / 2) * Math.PI / 180) * depth);
+    const radius = ballRadius() * h / (2 * Math.tan((FLAT_FOV / 2) * Math.PI / 180) * depth);
     return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, r: Math.max(TAP_REACH_PX, radius * 1.4) };
   }
 
@@ -685,7 +698,7 @@ export async function startGame(settings, audio, session = null) {
       if (b.mode === 'falling') {
         b.velocity.y -= 9.8 * dt;
         b.mesh.position.addScaledVector(b.velocity, dt);
-        if (b.mesh.position.y <= BALL_RADIUS) {
+        if (b.mesh.position.y <= ballRadius()) {
           burstBall(b.mesh.position);
           audio.sfx('burst');
           hideBall(b);
@@ -696,8 +709,8 @@ export async function startGame(settings, audio, session = null) {
       b.velocity.y -= 9.8 * dt;
       b.mesh.position.addScaledVector(b.velocity, dt);
       // Bounce on the ground, losing some speed.
-      if (b.mesh.position.y < BALL_RADIUS && b.velocity.y < 0) {
-        b.mesh.position.y = BALL_RADIUS;
+      if (b.mesh.position.y < ballRadius() && b.velocity.y < 0) {
+        b.mesh.position.y = ballRadius();
         b.velocity.y *= -0.6;
         b.velocity.x *= 0.8;
         b.velocity.z *= 0.8;

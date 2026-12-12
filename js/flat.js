@@ -21,3 +21,10 @@ export function pickTap(x, y, targets) {
 export function cameraDistance(aspect, fov, halfWidth, min) {
   return Math.max(min, halfWidth / (Math.tan((fov / 2) * Math.PI / 180) * aspect));
 }
+
+// How far lanes and balls can be scaled up (1..max) to use a wide screen,
+// given that `halfWidth` metres are needed at scale 1.
+export function laneSpread(aspect, fov, halfWidth, min, max) {
+  const visible = cameraDistance(aspect, fov, halfWidth, min) * Math.tan((fov / 2) * Math.PI / 180) * aspect;
+  return Math.min(max, Math.max(1, Math.round(visible / halfWidth * 1e6) / 1e6));
+}

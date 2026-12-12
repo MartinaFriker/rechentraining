@@ -6,7 +6,8 @@ import { formatNumber } from './tasks.js';
 const form = document.getElementById('form');
 const presetBox = document.getElementById('presets');
 const playButton = document.getElementById('play');
-const flatButton = document.getElementById('play-flat'); // headset only: play without VR
+const musicToggle = document.getElementById('music-toggle');
+const modeButtons = { flat: document.getElementById('mode-flat'), vr: document.getElementById('mode-vr') };
 const message = document.getElementById('message');
 const params = new URLSearchParams(location.search);
 const emulate = params.get('emulate') === '1';
@@ -96,6 +97,8 @@ function apply(s, { fill = true } = {}) {
   history.replaceState(null, '', '?' + query + extra);
   document.getElementById('link').value = location.origin + location.pathname + '?' + query;
   document.getElementById('summary').textContent = describe(s);
+  musicToggle.setAttribute('aria-pressed', String(s.music > 0));
+  musicToggle.querySelector('span').textContent = s.music > 0 ? 'Musik an' : 'Musik aus';
   for (const b of presetBox.children) {
     b.classList.toggle('active', serializeSettings(withPersonal(structuredClone(PRESETS[b.dataset.index].settings))) === query);
   }
@@ -143,6 +146,12 @@ form.addEventListener('change', () => {
   const noneTicked = ![...form.elements.ops].some(e => e.checked);
   apply(readForm(), { fill: noneTicked });
 });
+// Music on/off: switching on again restores the last volume.
+let lastMusic = settings.music || 2;
+musicToggle.addEventListener('click', () => {
+  if (settings.music > 0) lastMusic = settings.music;
+  apply({ ...settings, music: settings.music > 0 ? 0 : lastMusic });
+});
 document.getElementById('copy').addEventListener('click', async () => {
   const link = document.getElementById('link');
   link.select();
@@ -161,15 +170,35 @@ function showMessage(text) {
 
 // Checked once on load, so the click can request the VR session right away:
 // the browser only allows that within a few seconds of the tap.
-// Without a headset the main button plays right here on the page.
 let xrOk = null;
+// How to play: 'flat' (tap the balls on this page) or 'vr'. VR is preselected
+// on a headset, unless something was chosen before the check finished.
+let mode = 'flat';
+let modeChosen = false;
+function setMode(m) {
+  mode = m;
+  for (const [key, b] of Object.entries(modeButtons)) b.setAttribute('aria-pressed', String(key === m));
+}
+modeButtons.flat.addEventListener('click', () => {
+  modeChosen = true;
+  setMode('flat');
+  showMessage('');
+});
+modeButtons.vr.addEventListener('click', () => {
+  if (xrOk) {
+    modeChosen = true;
+    setMode('vr');
+    showMessage('');
+  } else {
+    showMessage('Für VR öffne diese Seite im Browser deiner VR-Brille: ' + location.host + location.pathname);
+  }
+});
 emulation
   .then(() => (navigator.xr ? navigator.xr.isSessionSupported('immersive-vr') : false))
   .catch(() => false)
   .then(ok => {
     xrOk = !!ok;
-    flatButton.hidden = !xrOk;
-    if (!busy) resetButton();
+    if (xrOk && !modeChosen) setMode('vr');
   });
 
 // Load the game code, the 3D library and the voice in the background.
@@ -180,14 +209,14 @@ const musicData = fetchMusic();
 
 function resetButton() {
   busy = false;
-  playButton.disabled = flatButton.disabled = false;
-  playButton.textContent = xrOk ? 'In VR spielen' : 'Spielen';
+  playButton.disabled = false;
+  playButton.textContent = 'Spielen';
 }
 
 async function play(inVr) {
   if (busy) return;
   busy = true;
-  playButton.disabled = flatButton.disabled = true;
+  playButton.disabled = true;
   showMessage('');
   // Audio and VR session must both be started directly from the tap.
   const audio = createAudio({ music: settings.music, sounds: settings.sounds });
@@ -218,8 +247,7 @@ async function play(inVr) {
   }
 }
 
-playButton.addEventListener('click', () => play(xrOk === true));
-flatButton.addEventListener('click', () => play(false));
+playButton.addEventListener('click', () => play(mode === 'vr'));
 
 apply(settings);
 
