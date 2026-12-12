@@ -29,10 +29,10 @@
 <svg class="deco ball ball-c" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#d9f04a" stroke="#b6cf2a" stroke-width="3"/><path d="M14 22 C 44 36, 44 64, 14 78" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M86 22 C 56 36, 56 64, 86 78" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><ellipse cx="34" cy="30" rx="12" ry="7" fill="#fff" opacity=".35"/></svg>
 <main>
   <header class="hero">
-    <p class="badge">VR · Meta Quest</p>
+    <p class="badge">Im Browser oder mit VR-Brille</p>
     <h1>Rechen<span>training</span></h1>
     <p class="variant">Tennis</p>
-    <p class="lead">Rechnung hören, richtigen Ball zurückschlagen!</p>
+    <p class="lead">Rechnung hören, richtigen Ball treffen!</p>
     <div class="hero-balls" aria-hidden="true"><span>7</span><span class="good">12</span><span>15</span></div>
   </header>
 
@@ -122,7 +122,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>Schläger in der Hand</legend>
+        <legend>Schläger in der Hand (nur mit VR-Brille)</legend>
         <div class="chips">
           <label><input type="radio" name="hand" value="right"><span>rechts</span></label>
           <label><input type="radio" name="hand" value="left"><span>links</span></label>
@@ -163,6 +163,7 @@
 
   <div class="playbar">
     <p id="summary" class="summary"></p>
+    <button id="play-flat" class="play-flat" type="button" hidden>Ohne VR spielen</button>
     <button id="play" class="play">Spielen</button>
     <p id="message" class="message" hidden></p>
   </div>

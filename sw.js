@@ -3,7 +3,7 @@
 // version (old caches are deleted then).
 import { SNIPPET_TEXTS } from './js/numberwords.js';
 
-const VERSION = 'v6';
+const VERSION = 'v7';
 const APP_CACHE = 'rechentraining-app-' + VERSION;
 const LIB_CACHE = 'rechentraining-libs';
 const THREE = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
@@ -29,6 +29,7 @@ const APP_FILES = [
   'js/round.js',
   'js/numberwords.js',
   'js/audio.js',
+  'js/flat.js',
   'js/xr/game.js',
   'js/xr/hit.js',
   'js/xr/hand.js',

@@ -1,14 +1,16 @@
-// The VR game: tennis court, racket, numbered balls, task board.
+// The game: tennis court, racket, numbered balls, task board.
+// Played in VR with the racket, or without a headset by tapping the balls
+// ("flat" mode); tasks, timing, practice and scoring are the same.
 // Timing is driven by the audio clock (audio.ctx.currentTime), so balls
 // arrive exactly on the beat of the generated music.
 import * as THREE from 'three'; // see the import map in index.html
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   BPM, FLIGHT_SECONDS, BALL_RADIUS, RACKET_RADIUS, LANE_X, ARRIVE_Z, BALL_DROP_BELOW_HEAD,
 } from '../config.js';
 import { createRound, createPractice } from '../round.js';
 import { taskKeys, numberKeys, SOLUTION_KEY } from '../numberwords.js';
 import { formatNumber } from '../tasks.js';
+import { pickTap, cameraDistance } from '../flat.js';
 import { pickHit, bounceVelocity } from './hit.js';
 import { buildRacket } from './racket.js';
 
@@ -24,6 +26,16 @@ const FLY_SECONDS = 2; // a hit ball is removed after this time
 const BALL_COLOR = 0xd8e84a;
 const GOOD_COLOR = 0x3fcf5e;
 const BAD_COLOR = 0xe5533d;
+
+// Flat mode (no headset): fixed camera behind the place where the balls arrive.
+const FLAT_FOV = 60;
+const FLAT_CAMERA_Y = 1.9;
+const FLAT_LOOK_Y = { landscape: 1.35, portrait: 1.75 };
+const FLAT_HALF_WIDTH = 0.95; // metres to each side that must be visible at the balls
+const FLAT_MIN_DISTANCE = 2.6;
+const FLAT_BALL_SCALE = 1.6; // bigger balls, easy to read and tap
+const TAP_REACH_PX = 48; // minimum reach of a tap around a ball
+const FLAT_SWING_SECONDS = 0.3;
 
 // ---------------------------------------------------------------------------
 // Canvas helpers
@@ -58,10 +70,23 @@ function canvasTexture(canvas) {
   return tex;
 }
 
-function numberTexture(n) {
+// VR: a sign above the ball. Flat: a large outlined number on the ball itself.
+function numberTexture(n, flat) {
   const text = formatNumber(n);
   const c = makeCanvas(512, 256);
   const g = c.getContext('2d');
+  if (flat) {
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    fitFont(g, text, 460, 210, 900);
+    g.lineJoin = 'round';
+    g.lineWidth = 30;
+    g.strokeStyle = '#fff';
+    g.strokeText(text, 256, 136);
+    g.fillStyle = '#123';
+    g.fillText(text, 256, 136);
+    return canvasTexture(c);
+  }
   roundRect(g, 8, 48, 496, 160, 80);
   g.fillStyle = 'rgba(255,255,255,0.92)';
   g.fill();
@@ -125,7 +150,7 @@ function buildEnvironment(scene) {
 function buildBoard(scene) {
   const canvas = makeCanvas(1024, 512);
   const tex = canvasTexture(canvas);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: tex }));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   scene.add(mesh);
 
   function draw({ title = '', main = '', lines = [], footer = '' }) {
@@ -147,13 +172,13 @@ function buildBoard(scene) {
       g.fillStyle = '#fff';
     }
     if (main) {
-      fitFont(g, main, 940, 170);
-      g.fillText(main, 512, lines.length ? 170 : 260);
+      fitFont(g, main, 940, lines.length ? 120 : 170);
+      g.fillText(main, 512, lines.length ? 165 : 260);
     }
     if (lines.length) {
-      const size = lines.length > 5 ? 36 : 44;
+      const size = lines.length > 5 ? 36 : lines.length > 3 ? 44 : 60;
       g.font = `600 ${size}px system-ui, sans-serif`;
-      lines.forEach((l, i) => g.fillText(l, 512, 260 + i * (size + 8)));
+      lines.forEach((l, i) => g.fillText(l, 512, 270 + i * (size + 8)));
     }
     if (footer) {
       g.font = '600 40px system-ui, sans-serif';
@@ -191,22 +216,51 @@ function buildButton(scene, label, color) {
 
 // ---------------------------------------------------------------------------
 
-// The XR session is requested by the start page directly from the tap.
-export async function startGame(settings, audio, session) {
+// Buttons over the canvas in flat mode (leave, and the two end buttons).
+function buildOverlay() {
+  const root = document.createElement('div');
+  root.className = 'flat-ui';
+  const button = (className, text, label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = className;
+    b.textContent = text;
+    if (label) b.setAttribute('aria-label', label);
+    return b;
+  };
+  const leave = button('flat-leave', '✕', 'Spiel beenden');
+  const end = document.createElement('div');
+  end.className = 'flat-end';
+  end.hidden = true;
+  const again = button('flat-again', 'Nochmals');
+  const back = button('flat-back', 'Zurück zur Auswahl');
+  end.append(again, back);
+  root.append(leave, end);
+  document.body.appendChild(root);
+  return { root, leave, end, again, back };
+}
+
+// With an XR session (requested by the start page directly from the tap) the
+// game runs in VR; without one it runs on the page and balls are tapped.
+export async function startGame(settings, audio, session = null) {
+  const flat = !session;
   const params = new URLSearchParams(location.search);
   const debugSeconds = Number(params.get('debugRound')) || 0;
   const bpm = BPM[settings.tempo];
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.xr.enabled = true;
-  renderer.xr.setReferenceSpaceType('local-floor');
+  if (!flat) {
+    renderer.xr.enabled = true;
+    renderer.xr.setReferenceSpaceType('local-floor');
+  }
   renderer.domElement.className = 'xr-canvas';
   document.body.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.05, 100);
+  const camera = new THREE.PerspectiveCamera(flat ? FLAT_FOV : 70, window.innerWidth / window.innerHeight, 0.05, 100);
+  const viewer = () => (flat ? camera : renderer.xr.getCamera());
   buildEnvironment(scene);
   const board = buildBoard(scene);
   const againButton = buildButton(scene, 'Nochmals', 0x4caf7a);
@@ -216,9 +270,40 @@ export async function startGame(settings, audio, session) {
   const head = new THREE.Vector3();
   let havePrev = false;
 
+  // --- flat mode: camera, taps and buttons --------------------------------------
+  const overlay = flat ? buildOverlay() : null;
+  let leaveFlat = () => {};
+  const flatEnded = new Promise(resolve => { leaveFlat = resolve; });
+  let tap = null; // last tap, used up by the next frame
+
+  function fitCamera() {
+    const aspect = window.innerWidth / window.innerHeight;
+    const distance = cameraDistance(aspect, FLAT_FOV, FLAT_HALF_WIDTH, FLAT_MIN_DISTANCE);
+    camera.aspect = aspect;
+    board.mesh.scale.setScalar(aspect < 1 ? 1 : 1.35); // wide screens have room for a bigger board
+    camera.position.set(0, FLAT_CAMERA_Y, ARRIVE_Z + distance);
+    camera.lookAt(0, aspect < 1 ? FLAT_LOOK_Y.portrait : FLAT_LOOK_Y.landscape, ARRIVE_Z);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  function onTap(e) {
+    e.preventDefault();
+    // Some tablets stop the audio clock after a call or app switch; a tap wakes it.
+    if (audio.ctx.state !== 'running') audio.ctx.resume();
+    tap = { x: e.clientX, y: e.clientY };
+  }
+  // The game runs on the audio clock, so suspending it pauses everything.
+  function onVisibility() {
+    if (document.hidden) audio.ctx.suspend(); else audio.ctx.resume();
+  }
+  function onKey(e) {
+    if (e.key === 'Escape') leaveFlat();
+  }
+
   // --- racket on the chosen hand --------------------------------------------
-  const racket = await buildRacket(settings.hand);
-  const grips = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
+  const racket = await buildRacket(flat ? null : settings.hand);
+  const grips = flat ? [] : [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
   const handedness = [null, null];
   let racketGrip = null;
   function attachRacket(grip) {
@@ -234,6 +319,31 @@ export async function startGame(settings, audio, session) {
     });
   });
 
+  // Flat mode: the racket appears at a tapped ball and swings once.
+  const pivot = new THREE.Group();
+  let swingStart = -1;
+  if (flat) {
+    // Handle down, head up, strings facing the court.
+    racket.group.quaternion.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0))
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+    pivot.add(racket.group);
+    pivot.visible = false;
+    scene.add(pivot);
+  }
+  function swingAt(position) {
+    pivot.position.copy(position);
+    pivot.position.y += racket.head.position.z; // head centre at the ball
+    pivot.position.z += BALL_RADIUS * FLAT_BALL_SCALE;
+    swingStart = audio.ctx.currentTime;
+    pivot.visible = true;
+  }
+  function updateSwing(now) {
+    if (!pivot.visible) return;
+    const t = (now - swingStart) / FLAT_SWING_SECONDS;
+    pivot.rotation.x = 0.15 - 0.9 * t;
+    if (t >= 1) pivot.visible = false;
+  }
+
   // --- balls ---------------------------------------------------------------------
   const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 24, 16);
   // mode: idle | incoming | waiting (practice) | flying (correct hit) | falling (wrong hit)
@@ -241,7 +351,9 @@ export async function startGame(settings, audio, session) {
     // Own material per ball, so a hit ball can change colour.
     const mesh = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({ color: BALL_COLOR, roughness: 0.8 }));
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }));
-    label.position.set(0, BALL_RADIUS + 0.1, 0);
+    // VR: above the ball. Flat: on the ball, so the number itself is tapped.
+    label.position.set(0, flat ? 0 : BALL_RADIUS + 0.1, 0);
+    if (flat) mesh.scale.setScalar(FLAT_BALL_SCALE);
     label.renderOrder = 2;
     mesh.add(label);
     mesh.visible = false;
@@ -254,8 +366,12 @@ export async function startGame(settings, audio, session) {
     ball.mesh.material.color.setHex(BALL_COLOR);
     ball.mesh.material.emissive.setHex(0x000000);
     if (ball.label.material.map) ball.label.material.map.dispose();
-    ball.label.material.map = numberTexture(value);
+    ball.label.material.map = numberTexture(value, flat);
     ball.label.material.needsUpdate = true;
+    if (flat) {
+      ball.label.scale.set(0.6 / FLAT_BALL_SCALE, 0.3 / FLAT_BALL_SCALE, 1);
+      return;
+    }
     const wide = formatNumber(value).length > 4;
     ball.label.scale.set(wide ? 0.5 : 0.36, wide ? 0.25 : 0.18, 1);
   }
@@ -273,7 +389,7 @@ export async function startGame(settings, audio, session) {
   let ringStart = -1;
   function burst(position) {
     ring.position.copy(position);
-    ring.lookAt(renderer.xr.getCamera().position);
+    ring.lookAt(viewer().position);
     ringStart = audio.ctx.currentTime;
     ring.visible = true;
   }
@@ -314,6 +430,10 @@ export async function startGame(settings, audio, session) {
   // --- layout relative to the player's head height ---------------------------------
   let ballY = 1.2;
   function layout() {
+    if (flat) {
+      board.mesh.position.set(0, ballY + 1.15, -3.2);
+      return;
+    }
     const head = new THREE.Vector3();
     renderer.xr.getCamera().getWorldPosition(head);
     if (head.y > 0.5) ballY = head.y - BALL_DROP_BELOW_HEAD;
@@ -327,6 +447,11 @@ export async function startGame(settings, audio, session) {
   let round, current, practice, practiceItem, practiceNextAt, armedAt = 0;
   let shownTaskId = null;
 
+  function showEndButtons(visible) {
+    if (flat) overlay.end.hidden = !visible;
+    else againButton.visible = backButton.visible = visible;
+  }
+
   function startRound() {
     layout();
     round = createRound(settings, Math.random,
@@ -335,7 +460,7 @@ export async function startGame(settings, audio, session) {
     shownTaskId = null;
     phase = 'round';
     for (const b of balls) hideBall(b);
-    againButton.visible = backButton.visible = false;
+    showEndButtons(false);
     board.draw({ title: 'Rechentraining', main: 'Los geht’s!', footer: 'Punkte: 0' });
     audio.startMusic(bpm);
   }
@@ -398,7 +523,7 @@ export async function startGame(settings, audio, session) {
     if (wrong.length > 5) lines.push(`… und ${wrong.length - 5} weitere`);
     if (!wrong.length) lines.push('Alles richtig – super!');
     board.draw({ title: 'Geschafft!', main: `Punkte: ${round.score()}`, lines });
-    againButton.visible = backButton.visible = true;
+    showEndButtons(true);
     armedAt = audio.ctx.currentTime + ARM_SECONDS;
   }
 
@@ -421,7 +546,34 @@ export async function startGame(settings, audio, session) {
     return swing;
   }
 
+  // Flat mode: the last tap, as a swing towards the court (see hitIndex).
+  function takeTap() {
+    if (!tap) return null;
+    const swing = { tap, velocity: new THREE.Vector3(0, 0, -6), normal: new THREE.Vector3() };
+    tap = null;
+    return swing;
+  }
+
+  // Screen position of a ball and how far around it a tap counts.
+  function tapTarget(b) {
+    const p = b.mesh.position.clone().project(camera);
+    const w = window.innerWidth, h = window.innerHeight;
+    const depth = camera.position.distanceTo(b.mesh.position);
+    const radius = BALL_RADIUS * FLAT_BALL_SCALE * h / (2 * Math.tan((FLAT_FOV / 2) * Math.PI / 180) * depth);
+    return { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, r: Math.max(TAP_REACH_PX, radius * 1.4) };
+  }
+
   function hitIndex(swing, candidates) {
+    if (flat) {
+      const targets = candidates.map(b => (b ? tapTarget(b) : null));
+      const i = pickTap(swing.tap.x, swing.tap.y, targets);
+      if (i >= 0) {
+        // Tapping left of the centre sends the ball to the right, and vice versa.
+        const side = Math.max(-1, Math.min(1, (targets[i].x - swing.tap.x) / targets[i].r));
+        swing.normal.set(side * 0.35, 0.25, -1).normalize();
+      }
+      return i;
+    }
     return pickHit(swing.from, swing.to,
       candidates.map(b => (b ? { center: b.mesh.position, prevCenter: b.prev, radius: HIT_RADIUS } : null)));
   }
@@ -430,6 +582,7 @@ export async function startGame(settings, audio, session) {
   // racket is held and swung. ballVel: the ball's velocity before the hit.
   // A wrong ball turns red, is not hit away, falls straight down and bursts.
   function hitBall(b, swing, ballVel, correct) {
+    if (flat) swingAt(b.mesh.position);
     if (correct) {
       b.mode = 'flying';
       b.flyUntil = audio.ctx.currentTime + FLY_SECONDS;
@@ -469,11 +622,14 @@ export async function startGame(settings, audio, session) {
 
     if (!current.decided && swing) {
       const i = hitIndex(swing, balls.map(b =>
-        (b.mode === 'incoming' && b.mesh.position.z >= HITTABLE_FROM_Z ? b : null)));
+        // Within the racket's reach in VR; anywhere in sight when tapping.
+        (b.mode === 'incoming' && (flat ? b.mesh.visible : b.mesh.position.z >= HITTABLE_FROM_Z) ? b : null)));
       if (i >= 0) {
         current.decided = true;
         const correct = round.answer(current.task.id, balls[i].value);
         hitBall(balls[i], swing, new THREE.Vector3(0, 0, SPEED), correct);
+        // A tap can come early: do not make the child wait for the other balls.
+        if (flat) for (const b of balls) if (b.mode === 'incoming') hideBall(b);
         audio.sfx(correct ? 'hit' : 'wrong');
         board.draw({ main: current.task.text, footer: `Punkte: ${round.score()}` });
       }
@@ -517,7 +673,7 @@ export async function startGame(settings, audio, session) {
   }
 
   function updateEnd(now, swing) {
-    if (!swing || now < armedAt) return;
+    if (flat || !swing || now < armedAt) return; // flat mode has page buttons
     const targets = [againButton, backButton].map(b => ({ center: b.position, radius: BUTTON_RADIUS + RACKET_RADIUS }));
     const i = pickHit(swing.from, swing.to, targets);
     if (i === 0) { audio.sfx('pop'); startRound(); }
@@ -551,9 +707,21 @@ export async function startGame(settings, audio, session) {
   }
 
   // --- session -----------------------------------------------------------------------------
-  const ended = new Promise(resolve => session.addEventListener('end', resolve, { once: true }));
+  const ended = flat ? flatEnded
+    : new Promise(resolve => session.addEventListener('end', resolve, { once: true }));
   try {
-    await renderer.xr.setSession(session);
+    if (flat) {
+      fitCamera();
+      window.addEventListener('resize', fitCamera);
+      window.addEventListener('keydown', onKey);
+      document.addEventListener('visibilitychange', onVisibility);
+      renderer.domElement.addEventListener('pointerdown', onTap);
+      overlay.leave.addEventListener('click', () => leaveFlat());
+      overlay.back.addEventListener('click', () => leaveFlat());
+      overlay.again.addEventListener('click', () => { audio.sfx('pop'); startRound(); });
+    } else {
+      await renderer.xr.setSession(session);
+    }
     const startedAt = audio.ctx.currentTime;
     let lastTime = startedAt;
 
@@ -563,13 +731,13 @@ export async function startGame(settings, audio, session) {
       lastTime = now;
 
       // No controller for the chosen hand: use the other one.
-      if (!racketGrip && now > startedAt + 1.5) {
+      if (!flat && !racketGrip && now > startedAt + 1.5) {
         const other = handedness.findIndex(h => h !== null);
         if (other >= 0) attachRacket(grips[other]);
       }
 
       for (const b of balls) b.prev.copy(b.mesh.position);
-      const swing = racketSwing(dt);
+      const swing = flat ? takeTap() : racketSwing(dt);
       if (phase === 'wait') {
         if (now > startedAt + SETTLE_SECONDS) startRound();
       } else if (phase === 'round') updateRound(now, swing);
@@ -577,6 +745,7 @@ export async function startGame(settings, audio, session) {
       else updateEnd(now, swing);
       updateFlyingBalls(now, dt);
       updatePieces(now, dt);
+      updateSwing(now);
 
       if (ring.visible) {
         const t = now - ringStart;
@@ -593,13 +762,19 @@ export async function startGame(settings, audio, session) {
 
     // Debug handle for testing in the emulator.
     window.__game = { get phase() { return phase; }, get round() { return round; }, get current() { return current; },
-      balls, racketHead: racket.head, get practiceItem() { return practiceItem; } };
+      balls, tapTarget, racketHead: racket.head, get practiceItem() { return practiceItem; } };
 
     await ended;
   } finally {
     // Also runs when starting failed, so the canvas never covers the start page.
     renderer.setAnimationLoop(null);
     audio.stopMusic();
+    if (flat) {
+      window.removeEventListener('resize', fitCamera);
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onVisibility);
+      overlay.root.remove();
+    }
     renderer.dispose();
     renderer.domElement.remove();
     delete window.__game;

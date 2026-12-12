@@ -16,6 +16,8 @@ Ziel ist **Motivation**: Kinder sollen freiwillig und gern rechnen üben. Diese 
 - Musik im Takt; Bälle kommen auf dem Schlag, aber mit Abstand je nach Schwierigkeit.
 - Fehler werden nicht bestraft, sondern am Ende ohne Zeitdruck nochmals geübt.
 
+- Auch ohne VR-Brille im Browser spielbar (Computer, Tablet, Handy): gleiche Aufgaben und gleicher Ablauf, die Bälle werden angetippt (ergänzt am 12.12.2026).
+
 ## Nicht-Ziele (diese Version)
 
 - Keine Speicherung von Resultaten, keine Konten, kein Server, kein Verlauf über mehrere Tage.

@@ -2,6 +2,8 @@
 
 A mental-arithmetic game for the Meta Quest 3 (WebXR, runs in the Quest browser). The task appears on a board and is read aloud. Three balls with numbers arrive on a steady beat, and the child hits the correct one back with a tennis racket.
 
+It also runs **without a headset** in any recent browser (computer, tablet, phone): the balls are tapped or clicked instead of hit.
+
 - Correct = 1 point: the ball turns green and flies off the racket. A wrong ball turns red, drops straight down and bursts. A miss = no point; there are no deductions, you cannot lose.
 - Harder tasks get more beats of thinking time. The base tempo is *langsam / mittel / schnell*.
 - After the song (2 minutes) comes a practice round with the wrong tasks. There is no music and no time pressure, and the balls wait. A second mistake shows and says the solution.
@@ -22,7 +24,14 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
    - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
    Ready-made levels keep the chosen hand, tempo and volumes.
 3. *Link für diese Übung* gives a link for exactly this exercise. Save it as a bookmark in the Quest browser, or create it on a computer and open it on the headset.
-4. *Spielen* starts VR.
+4. *Spielen* starts the game on the page. On a headset there are two buttons: *In VR spielen* and *Ohne VR spielen*.
+
+### Without a headset
+
+- Same tasks, music, scoring and practice round as in VR. Tap the ball with the right number; a tap near a ball counts, and the nearest ball wins (`js/flat.js`).
+- A ball can be tapped as soon as it is visible, not only when it arrives. The other balls then disappear.
+- ✕ (or Esc) leaves the game. Switching to another app or tab pauses it.
+- Needs Safari 16.4+ or a current Chrome, Edge or Firefox.
 
 ### Link format
 
@@ -55,6 +64,7 @@ No build step. Serve the folder with any static server, for example `python3 -m 
 | `js/distractors.js` | Plausible wrong answers (typical mistakes) |
 | `js/round.js` | Round timing, scoring, practice |
 | `js/numberwords.js` | German number words → voice snippet keys |
+| `js/flat.js` | Playing without a headset: which ball was tapped, camera distance |
 | `js/config.js` | Tunable constants (tempo, gaps, round length, sizes) |
 | `js/audio.js` | Generated music, sound effects, voice playback |
 | `js/start.js`, `index.html`, `css/style.css` | Start page |

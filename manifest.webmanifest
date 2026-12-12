@@ -1,7 +1,7 @@
 {
   "name": "Rechentraining",
   "short_name": "Rechentraining",
-  "description": "Kopfrechnen üben in VR: Rechnung hören, richtigen Ball zurückschlagen.",
+  "description": "Kopfrechnen üben im Browser oder in VR: Rechnung hören, richtigen Ball treffen.",
   "lang": "de",
   "id": "./",
   "start_url": "./",

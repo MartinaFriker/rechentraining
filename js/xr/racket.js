@@ -39,6 +39,7 @@ export async function buildRacket(handedness = 'right') {
   head.add(strings);
   group.add(head);
 
+  if (!handedness) return { group, head }; // browser mode: racket without a hand
   try {
     group.add(await buildHand(handedness));
   } catch (e) {
