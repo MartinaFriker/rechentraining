@@ -34,6 +34,7 @@ const samples = [
   ['add', 47, 28], ['sub', 15, 6], ['mul', 7, 8], ['div', 56, 7], ['add', 1350, 555],
 ].map(([op, a, b]) => [taskText(op, a, b), taskKeys({ op, a, b })]);
 samples.push(['Die Lösung ist 75', [SOLUTION_KEY, ...numberKeys(75)]]);
+samples.push(['Alle mit 7', ['7', '17', '27', '37', '47', '57', '67', '70', '71', '72', '73', '74', '75', '76', '77', '78', '79', '87', '97', 'h7', 't7']]);
 samples.push(['0 bis 20', Array.from({ length: 21 }, (_, n) => String(n))]);
 
 for (const [name, { lang, gender }] of Object.entries(VOICES)) {
