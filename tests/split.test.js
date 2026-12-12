@@ -40,3 +40,10 @@ test('cuts two joined words at the quietest point between them', () => {
   const cut = splitJoined(s, RATE, [0.1, 1.24]);
   assert.ok(cut > 0.69 && cut < 0.75, String(cut));
 });
+
+test('a recording of a single word', () => {
+  const s = signal([[0.3, 0], [0.4, 1], [0.1, 0], [0.4, 1], [0.3, 0]]);
+  const words = splitWords(s, RATE, 1);
+  assert.equal(words.length, 1);
+  assert.ok(words[0][0] < 0.31 && words[0][1] > 1.19);
+});

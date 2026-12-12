@@ -80,13 +80,22 @@ The pure modules (`settings`, `tasks`, `distractors`, `round`, `numberwords`, `x
 
 Four AI voices, created with [Luvvoice](https://luvvoice.com/de) (the generated audio may be used freely, see its terms): Tanja and Christoph (Hochdeutsch), Leni and Jan (Schweizerdeutsch). Each is one recording of all 126 words (`<name>.mp3`) plus the position of every word (`<name>.json`); the game joins the words to tasks.
 
-To replace a voice: have the word list spoken (`node tools/word-list.mjs hd` or `ch`, one word per line, with pauses) and import the recording:
+To replace a voice: have the word list spoken (`node tools/word-list.mjs <name>`, one word per line, with pauses) and import the recording:
 
 ```bash
 node tools/import-voice.mjs recording.mp3 tanja
 ```
 
 The import stops if it does not find exactly 126 words. Leni and Jan run "Sächs. Sibe." together; add `6` at the end to split these two.
+
+Single words can be replaced with a short extra recording, for example everything with a 7:
+
+```bash
+node tools/word-list.mjs leni '7*,loesung'
+node tools/patch-voice.mjs recording.mp3 leni '7*,loesung'
+```
+
+Leni says "sibe" best when it is written "sebä"; `tools/voice-files.mjs` holds such spellings per voice.
 
 ## Music and sounds
 

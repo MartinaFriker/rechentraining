@@ -1,6 +1,7 @@
-// Prints the word list to be spoken, one word per line.
-// Usage: node tools/word-list.mjs <hd|ch>
-import { SNIPPET_TEXTS, SNIPPET_TEXTS_CH } from '../js/numberwords.js';
+// Prints the words a voice has to say, one per line.
+// Usage: node tools/word-list.mjs <voice> [words]
+// words: keys to print instead of all, e.g. "7*,loesung" (see selectKeys).
+import { TEXTS, selectKeys } from './voice-files.mjs';
 
-const texts = process.argv[2] === 'ch' ? SNIPPET_TEXTS_CH : SNIPPET_TEXTS;
-console.log(Object.values(texts).map(t => t[0].toUpperCase() + t.slice(1) + '.').join('\n'));
+const [name, list] = process.argv.slice(2);
+console.log(selectKeys(list).map(k => TEXTS[name][k]).map(t => t[0].toUpperCase() + t.slice(1) + '.').join('\n'));

@@ -33,6 +33,8 @@ export function splitWords(samples, rate, count) {
   const limit = level.reduce((a, b) => Math.max(a, b), 0) * QUIET;
   const first = level.findIndex(l => l >= limit);
   const last = level.findLastIndex(l => l >= limit);
+  const whole = [Math.max(0, first * FRAME - 0.1), Math.min(level.length * FRAME, (last + 1) * FRAME + 0.1)];
+  if (count === 1) return [whole];
   const pauses = [];
   for (let i = first, start = -1; i <= last; i++) {
     if (level[i] < limit) {
@@ -52,6 +54,6 @@ export function splitWords(samples, rate, count) {
       `shortest used ${(shortest * FRAME).toFixed(2)} s, next ${(longestOther * FRAME).toFixed(2)} s`);
   }
   const cuts = sorted.slice(0, count - 1).map(p => (p.from + p.to) / 2 * FRAME).sort((a, b) => a - b);
-  const edges = [Math.max(0, first * FRAME - 0.1), ...cuts, Math.min(level.length * FRAME, (last + 1) * FRAME + 0.1)];
+  const edges = [whole[0], ...cuts, whole[1]];
   return edges.slice(1).map((end, i) => [edges[i], end]);
 }

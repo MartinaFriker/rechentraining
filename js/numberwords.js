@@ -33,12 +33,13 @@ export const SNIPPET_TEXTS = (() => {
 })();
 
 // The same snippets in Swiss German (spelling close to how it is spoken).
-export const SNIPPET_TEXTS_CH = (() => {
-  const units = ['null', 'eis', 'zwei', 'drü', 'vier', 'föif', 'sächs', 'sibe', 'acht', 'nüün',
-    'zäh', 'elf', 'zwölf', 'drizäh', 'vierzäh', 'föfzäh', 'sächzäh', 'sibezäh', 'achtzäh', 'nüünzäh'];
-  const tens = ['', '', 'zwänzg', 'drissg', 'vierzg', 'föfzg', 'sächzg', 'sibezg', 'achtzg', 'nüünzg'];
-  const joined = ['', 'eine', 'zweie', 'drüe', 'viere', 'föife', 'sächse', 'sibene', 'achte', 'nüüne'];
-  const prefix = ['', 'ei', 'zwei', 'drü', 'vier', 'föif', 'sächs', 'sibe', 'acht', 'nüün', 'zäh'];
+// seven: how to write "sibe" so that a voice pronounces it well (Leni: "sebä").
+export function swissGermanTexts(seven = 'sibe') {
+  const units = ['null', 'eis', 'zwei', 'drü', 'vier', 'föif', 'sächs', seven, 'acht', 'nüün',
+    'zäh', 'elf', 'zwölf', 'drizäh', 'vierzäh', 'föfzäh', 'sächzäh', seven + 'zäh', 'achtzäh', 'nüünzäh'];
+  const tens = ['', '', 'zwänzg', 'drissg', 'vierzg', 'föfzg', 'sächzg', seven + 'zg', 'achtzg', 'nüünzg'];
+  const joined = ['', 'eine', 'zweie', 'drüe', 'viere', 'föife', 'sächse', seven + 'ne', 'achte', 'nüüne'];
+  const prefix = ['', 'ei', 'zwei', 'drü', 'vier', 'föif', 'sächs', seven, 'acht', 'nüün', 'zäh'];
   const texts = {};
   for (let n = 0; n < 100; n++) {
     const t = Math.floor(n / 10), u = n % 10;
@@ -54,10 +55,11 @@ export const SNIPPET_TEXTS_CH = (() => {
     minus: 'minus',
     mal: 'mal',
     geteilt: 'teilt dur',
-    [SOLUTION_KEY]: 'D Lösig isch',
+    [SOLUTION_KEY]: 'Lösig isch',
   });
   return texts;
-})();
+}
+export const SNIPPET_TEXTS_CH = swissGermanTexts();
 
 // Keys for 0..999 (empty for 0).
 function partKeys(n) {

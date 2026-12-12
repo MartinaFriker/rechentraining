@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { numberKeys, taskKeys, SNIPPET_TEXTS, SNIPPET_TEXTS_CH, SOLUTION_KEY } from '../js/numberwords.js';
+import { numberKeys, taskKeys, SNIPPET_TEXTS, SNIPPET_TEXTS_CH, swissGermanTexts, SOLUTION_KEY } from '../js/numberwords.js';
 
 test('numberKeys', () => {
   assert.deepEqual(numberKeys(0), ['0']);
@@ -64,5 +64,18 @@ test('Swiss German texts cover the same snippets in the same order', () => {
   assert.equal(SNIPPET_TEXTS_CH['84'], 'vierenachtzg');
   assert.equal(SNIPPET_TEXTS_CH['h1'], 'eihundert');
   assert.equal(SNIPPET_TEXTS_CH['t2'], 'zweituusig');
-  assert.equal(SNIPPET_TEXTS_CH[SOLUTION_KEY], 'D Lösig isch');
+  assert.equal(SNIPPET_TEXTS_CH[SOLUTION_KEY], 'Lösig isch');
+});
+
+test('the spelling of seven can be adapted to a voice', () => {
+  const t = swissGermanTexts('sebä');
+  assert.equal(t['7'], 'sebä');
+  assert.equal(t['17'], 'sebäzäh');
+  assert.equal(t['27'], 'sebänezwänzg');
+  assert.equal(t['70'], 'sebäzg');
+  assert.equal(t['77'], 'sebänesebäzg');
+  assert.equal(t['h7'], 'sebähundert');
+  assert.equal(t['t7'], 'sebätuusig');
+  // Only words with a seven change.
+  for (const k of Object.keys(t)) assert.equal(t[k] !== SNIPPET_TEXTS_CH[k], k.includes('7'), k);
 });
