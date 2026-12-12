@@ -156,7 +156,7 @@ legend.big { font-size: 1.3rem; margin-bottom: 12px; }
   flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
   background: var(--tone); color: #fff; font-size: 1.8rem; font-weight: 900; line-height: 1;
 }
-.ops b.dot { font-size: 0; }
+.ops b.dot { display: flex; align-items: center; justify-content: center; font-size: 0; }
 .ops b.dot::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: currentColor; }
 .ops input:checked + span { background: var(--tone); border-color: var(--tone); color: #fff; box-shadow: 0 5px 0 color-mix(in srgb, var(--tone) 70%, black); }
 .ops input:checked + span b { background: #fff; color: var(--tone); }

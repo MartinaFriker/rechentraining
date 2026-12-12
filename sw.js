@@ -3,7 +3,7 @@
 // version (old caches are deleted then).
 import { VOICES } from './js/settings.js';
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const APP_PREFIX = 'rechentraining-app-';
 const APP_CACHE = APP_PREFIX + VERSION;
 const LIB_CACHE = 'rechentraining-libs';
