@@ -6,17 +6,8 @@ import { VOICES } from './js/settings.js';
 const VERSION = 'v15';
 const APP_PREFIX = 'rechentraining-app-';
 const APP_CACHE = APP_PREFIX + VERSION;
-const LIB_CACHE = 'rechentraining-libs';
-const THREE = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';
-const HANDS = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0.20/dist/profiles/generic-hand/';
-// Libraries and models from the CDN, cached for offline play.
-const LIB_FILES = [
-  THREE + 'build/three.module.min.js',
-  THREE + 'examples/jsm/loaders/GLTFLoader.js',
-  THREE + 'examples/jsm/utils/BufferGeometryUtils.js',
-  HANDS + 'left.glb',
-  HANDS + 'right.glb',
-];
+// Up to v14 the libraries came from jsDelivr, with a cache of their own.
+const OLD_CACHES = ['rechentraining-libs'];
 
 const APP_FILES = [
   './',
@@ -36,6 +27,11 @@ const APP_FILES = [
   'js/xr/hand.js',
   'js/xr/racket.js',
   'js/xr/emulate.js',
+  'vendor/three/build/three.module.min.js',
+  'vendor/three/addons/loaders/GLTFLoader.js',
+  'vendor/three/addons/utils/BufferGeometryUtils.js',
+  'vendor/generic-hand/left.glb',
+  'vendor/generic-hand/right.glb',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -47,11 +43,6 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const app = await caches.open(APP_CACHE);
     await app.addAll(APP_FILES.map(u => new Request(u, { cache: 'reload' })));
-    const libs = await caches.open(LIB_CACHE);
-    for (const url of LIB_FILES) {
-      if (await libs.match(url)) continue;
-      try { await libs.add(url); } catch { /* offline during install: cached on first play */ }
-    }
     await self.skipWaiting();
   })());
 });
@@ -60,7 +51,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if (key.startsWith(APP_PREFIX) && key !== APP_CACHE) await caches.delete(key);
+      if (OLD_CACHES.includes(key) || (key.startsWith(APP_PREFIX) && key !== APP_CACHE)) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -70,19 +61,6 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-
-  // Libraries from the CDN (pinned versions): cache once.
-  if (url.hostname === 'cdn.jsdelivr.net') {
-    event.respondWith((async () => {
-      const cache = await caches.open(LIB_CACHE);
-      const hit = await cache.match(request);
-      if (hit) return hit;
-      const res = await fetch(request);
-      if (res.ok) cache.put(request, res.clone());
-      return res;
-    })());
-    return;
-  }
 
   if (url.origin !== self.location.origin) return;
 

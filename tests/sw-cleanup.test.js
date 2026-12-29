@@ -25,6 +25,6 @@ async function cachesAfterActivate(names) {
 
 test("activating removes old versions of this app only", async () => {
   const version = source.match(/VERSION = ["'](v\d+)["']/)[1];
-  const keep = ["rechentraining-app-" + version, "rechentraining-libs", "other-app-v1", "gg-shell-v19"];
-  assert.deepEqual(await cachesAfterActivate(["rechentraining-app-v0", ...keep]), keep);
+  const keep = ["rechentraining-app-" + version, "other-app-v1", "gg-shell-v19"];
+  assert.deepEqual(await cachesAfterActivate(["rechentraining-app-v0", "rechentraining-libs", ...keep]), keep);
 });

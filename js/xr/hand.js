@@ -1,11 +1,11 @@
 // A realistic hand holding the racket handle.
 // Model: "generic-hand" from the WebXR Input Profiles (MIT License, Amazon),
-// loaded from jsDelivr. Its joints are independent bones (as for hand
+// see vendor/generic-hand. Its joints are independent bones (as for hand
 // tracking), so a fist is posed by placing every joint along a curl.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const BASE = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0.20/dist/profiles/generic-hand/';
+const BASE = new URL('../../vendor/generic-hand/', import.meta.url).href;
 export const HAND_URLS = { left: BASE + 'left.glb', right: BASE + 'right.glb' };
 
 const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
