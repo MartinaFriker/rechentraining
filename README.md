@@ -26,7 +26,11 @@ Design: `docs/superpowers/specs/2026-11-29-rechentraining-design.md`. Implementa
    - **Musik** and **Spielgeräusche**: volume aus / leise / mittel / laut.
    - **Stimme zum Vorlesen:** Hochdeutsch or Schweizerdeutsch, female or male (`voice=tanja`, `christoph`, `leni` or `jan`).
 3. *Link für diese Übung* gives a link for exactly this exercise. Save it as a bookmark in the Quest browser, or create it on a computer and open it on the headset.
-4. *Spielen* starts the game on the page. The buttons at the top left choose how to play (*Im Browser* / *VR-Brille*, the latter preselected on a headset) and switch the music on or off.
+4. *Spielen* starts the game on the page. The buttons at the top left choose how to play (*Im Browser*, *VR-Brille* – preselected on a headset – or *VR im Raum*) and switch the music on or off.
+
+### In the real room (passthrough)
+
+*VR im Raum* shows the game on top of the headset's camera image (`immersive-ar`): racket, balls, task board, net and a grey court with a white border. The court is slightly see-through so that things on the floor stay visible. The virtual court is always drawn over the real room, also through walls and furniture.
 
 ### Without a headset
 

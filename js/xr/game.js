@@ -102,9 +102,26 @@ function numberTexture(n, flat) {
 // ---------------------------------------------------------------------------
 // Scene building
 
-function buildEnvironment(scene) {
-  scene.background = new THREE.Color(0xa9dcf3);
-  scene.fog = new THREE.Fog(0xa9dcf3, 18, 45);
+// Net with a visible mesh, for passthrough where the background can be anything.
+function netTexture() {
+  const c = makeCanvas(64, 64);
+  const g = c.getContext('2d');
+  g.strokeStyle = 'rgba(255,255,255,0.95)';
+  g.lineWidth = 12;
+  g.strokeRect(0, 0, 64, 64);
+  const tex = canvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(64, 6); // 15 cm meshes
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// passthrough: only the court and the net; everything else is the real room.
+function buildEnvironment(scene, passthrough) {
+  if (!passthrough) {
+    scene.background = new THREE.Color(0xa9dcf3);
+    scene.fog = new THREE.Fog(0xa9dcf3, 18, 45);
+  }
   scene.add(new THREE.HemisphereLight(0xffffff, 0x4a7a50, 2.2));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
   sun.position.set(3, 8, 2);
@@ -112,9 +129,13 @@ function buildEnvironment(scene) {
 
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: 0x5aa463 }));
   grass.rotation.x = -Math.PI / 2;
+  grass.visible = !passthrough;
   scene.add(grass);
 
-  const court = new THREE.Mesh(new THREE.PlaneGeometry(9, 22), new THREE.MeshLambertMaterial({ color: 0x2f7f8f }));
+  const court = new THREE.Mesh(new THREE.PlaneGeometry(9, 22), passthrough
+    // Slightly see-through, so real things on the floor stay visible.
+    ? new THREE.MeshBasicMaterial({ color: 0x8b9096, transparent: true, opacity: 0.7, depthWrite: false })
+    : new THREE.MeshLambertMaterial({ color: 0x2f7f8f }));
   court.rotation.x = -Math.PI / 2;
   court.position.set(0, 0.005, -8);
   scene.add(court);
@@ -126,19 +147,23 @@ function buildEnvironment(scene) {
     m.position.set(x, 0.01, z);
     scene.add(m);
   };
-  line(0.08, 22, -4.5, -8); line(0.08, 22, 4.5, -8);
-  line(9, 0.08, 0, 3); line(9, 0.08, 0, -19); line(9, 0.08, 0, -8);
-  line(0.06, 11, 0, -8);
+  const edge = passthrough ? 0.16 : 0.08;
+  line(edge, 22, -4.5, -8); line(edge, 22, 4.5, -8);
+  line(9, edge, 0, 3); line(9, edge, 0, -19);
+  if (!passthrough) { line(9, 0.08, 0, -8); line(0.06, 11, 0, -8); }
 
   // Net in the middle of the court.
   const net = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 0.9),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial(passthrough
+      ? { map: netTexture(), transparent: true, side: THREE.DoubleSide, depthWrite: false }
+      : { color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
   net.position.set(0, 0.45, -8);
   scene.add(net);
   const tape = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.06, 0.03), lineMat);
   tape.position.set(0, 0.9, -8);
   scene.add(tape);
 
+  if (passthrough) return;
   // Low hedges around the court.
   const hedgeMat = new THREE.MeshLambertMaterial({ color: 0x2f6e3a });
   for (const [w, d, x, z] of [[14, 0.6, 0, -21], [0.6, 26, -7, -8], [0.6, 26, 7, -8]]) {
@@ -245,11 +270,13 @@ function buildOverlay() {
 // game runs in VR; without one it runs on the page and balls are tapped.
 export async function startGame(settings, audio, session = null) {
   const flat = !session;
+  // An AR session shows the real room behind the game (Quest cameras).
+  const passthrough = !flat && ['alpha-blend', 'additive'].includes(session.environmentBlendMode);
   const params = new URLSearchParams(location.search);
   const debugSeconds = Number(params.get('debugRound')) || 0;
   const bpm = BPM[settings.tempo];
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: passthrough });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (!flat) {
@@ -262,7 +289,7 @@ export async function startGame(settings, audio, session = null) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(flat ? FLAT_FOV : 70, window.innerWidth / window.innerHeight, 0.05, 100);
   const viewer = () => (flat ? camera : renderer.xr.getCamera());
-  buildEnvironment(scene);
+  buildEnvironment(scene, passthrough);
   const board = buildBoard(scene);
   const againButton = buildButton(scene, 'Nochmals', 0x4caf7a);
   const backButton = buildButton(scene, 'Zurück zur Auswahl', 0x6a8fd6);
