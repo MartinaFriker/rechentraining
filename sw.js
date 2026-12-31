@@ -3,10 +3,10 @@
 // version (old caches are deleted then).
 import { VOICES } from './js/settings.js';
 
-const VERSION = 'v15';
+const VERSION = 'v16';
 const APP_PREFIX = 'rechentraining-app-';
 const APP_CACHE = APP_PREFIX + VERSION;
-// Up to v14 the libraries came from jsDelivr, with a cache of their own.
+// Up to v15 the libraries came from jsDelivr, with a cache of their own.
 const OLD_CACHES = ['rechentraining-libs'];
 
 const APP_FILES = [
